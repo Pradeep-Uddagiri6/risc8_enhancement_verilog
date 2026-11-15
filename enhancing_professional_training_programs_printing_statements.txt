@@ -1,0 +1,94 @@
+ integer    add_both_operands_all_ones_cnt=0;
+ integer    sub_both_operands_all_ones_cnt=0;
+
+if (add_both_operands_all_ones_cnt>0) begin
+    $display("%0t add_both_operands_all_ones_cnt=%0b", $time,add_both_operands_all_ones_cnt);
+  end
+  if(sub_both_operands_all_ones_cnt>0) begin
+    $display("%0t sub_both_operands_all_ones_cnt=%0b", $time,sub_both_operands_all_ones_cnt);
+  end 
+
+//logic to be added in stimulus generator
+/*if(generated_inputs_pattern[16]==0)begin
+      if(generated_inputs_pattern[15:0] === 16'hFFFF) begin
+        add_both_operands_all_ones_cnt = add_both_operands_all_ones_cnt+1;
+      end
+    end
+    else begin
+      if(generated_inputs_pattern[15:0] == 16'hFFFF) begin
+        sub_both_operands_all_ones_cnt = 1;
+      end   
+    end*/
+
+
+// logic to print the add_both_operands_all_ones_cnt and  sub_both_operands_all_ones_cnt counte value  --- > redundant
+// when both operands are equal and FFFF & FFFF. 
+/*always@(add_both_operands_all_ones_cnt,sub_both_operands_all_ones_cnt) begin
+  if (add_both_operands_all_ones_cnt>0) begin
+    $display("%0t add_both_operands_all_ones_cnt=%0d", $time,add_both_operands_all_ones_cnt);
+  end
+  if(sub_both_operands_all_ones_cnt>0) begin
+    $display("%0t sub_both_operands_all_ones_cnt=%0d", $time,sub_both_operands_all_ones_cnt);
+  end 
+end*/
+
+
+//temp variables 
+  integer         add_operands_equal_cnt=0;
+  integer         sub_operands_equal_cnt=0;
+  integer add_operand1_grt_operand2_cnt =0;
+  integer add_operand1_less_operand2_cnt=0;
+  integer sub_operand1_grt_operand2_cnt =0;
+  integer sub_operand1_less_operand2_cnt=0;
+
+
+//operands equal logic for add operation
+    if(generated_inputs_pattern[16]==0)begin
+      if(generated_inputs_pattern[15:8] === generated_inputs_pattern[7:0]) begin
+        add_operands_equal_cnt = add_operands_equal_cnt+1;
+      end
+    //operand1 greater than operand 2 logic for add operation
+      else if(generated_inputs_pattern[15:8] > generated_inputs_pattern[7:0]) begin
+        add_operand1_grt_operand2_cnt = add_operand1_grt_operand2_cnt +1;
+      end
+    //operand1 less than operand 2 logic for add operation  
+      else begin
+        add_operand1_less_operand2_cnt=add_operand1_less_operand2_cnt+1;
+      end
+    end
+    else begin
+       //operands equal logic for sub operation
+      if(generated_inputs_pattern[15:8] === generated_inputs_pattern[7:0]) begin
+        sub_operands_equal_cnt = sub_operands_equal_cnt+1;
+      end
+      //operand1 greater than operand 2 logic for add operation
+      else if(generated_inputs_pattern[15:8] > generated_inputs_pattern[7:0]) begin
+        sub_operand1_grt_operand2_cnt = sub_operand1_grt_operand2_cnt +1;
+      end
+      //operand1 greater than operand 2 logic for sub operation
+      else begin
+        sub_operand1_less_operand2_cnt=sub_operand1_less_operand2_cnt+1;
+      end 
+    end
+
+
+if (add_operands_equal_cnt>0) begin
+    $display("%0t add_operands_equal_cnt=%0d", $time,add_operands_equal_cnt);
+  end
+  if (sub_operands_equal_cnt>0) begin
+    $display("%0t sub_operands_equal_cnt=%0d", $time,sub_operands_equal_cnt);
+  end 
+  if (add_operand1_grt_operand2_cnt>0) begin
+    $display("%0t add_operand1_grt_operand2_cnt=%0d", $time, add_operand1_grt_operand2_cnt);
+  end
+  if (add_operand1_less_operand2_cnt>0) begin
+    $display("%0t add_operand1_less_operand2_cnt=%0d", $time, add_operand1_less_operand2_cnt);
+  end
+  if (sub_operand1_grt_operand2_cnt>0) begin
+    $display("%0t sub_operand1_grt_operand2_cnt=%0d", $time, sub_operand1_grt_operand2_cnt);
+  end
+  if (add_operand1_less_operand2_cnt>0) begin
+    $display("%0t sub_operand1_less_operand2_cnt=%0d", $time, sub_operand1_less_operand2_cnt);
+  end
+
+  $display("--------------------------------------------------------------------------------------------------------");
