@@ -18,19 +18,24 @@ module dut_register_bank(
  /*register bank declaration*/
   reg [7:0] RB [15:0];
 
- /*----read write logic----*/ 
+/* for loop iterator variable*/
+integer i;
+  /*----read write logic----*/ 
   always@(*) begin
     if(rst) begin
-      rdata1 <= 8'd0;
-      rdata2 <= 8'd0;
+      for(i=0;i<16;i++)begin
+    	RB[i]= '0;
+       end    
+      rdata1 = 8'd0;
+      rdata2 = 8'd0;
     end
     else begin 
       if(write_reg==1'b1) begin
-        RB[waddr] <= wdata;
+        RB[waddr] = wdata;
       end
       else begin
-        rdata1 <= RB[raddr1];
-        rdata2 <= RB[raddr2];
+        rdata1 = RB[raddr1];
+        rdata2 = RB[raddr2];
       end	
     end
   end

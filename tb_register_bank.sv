@@ -56,13 +56,14 @@ module tb_register_bank;
         exp_memory[waddr] = wdata;
       end 
       #1;
-    write_reg=1'b0;
+      write_reg=1'b0;
 /*read after write check*/
     for (j=0;j<16;j++)begin
-      raddr1 = j;
-      raddr2 = 15-j;
+      raddr2 =    j;
+      raddr1 = 15-j;
 
       if(!write_reg && !rst)begin
+	#0;
         if(exp_memory[raddr1]=== rdata1) begin
           port1_pass_cnt = port1_pass_cnt+1;
         end
@@ -79,17 +80,17 @@ module tb_register_bank;
         if(exp_memory[raddr2]!== rdata2) begin
           port2_fail_cnt= port2_fail_cnt+1;
           $display("%0t [Port2 Error]
-            raddr1                  = %0d
-            dut_rdata1              = %0d
-            reference_memory_rdata1 = %0d",
-           $time,raddr1,rdata1,exp_memory[raddr2]
+            raddr2                  = %0d
+            dut_rdata2              = %0d
+            reference_memory_rdata2 = %0d",
+           $time,raddr2,rdata2,exp_memory[raddr2]
           );
         end
         else begin
 	 port2_pass_cnt = port2_pass_cnt+1;
         end
       end
-      #1;
+      #2;
     end
     write_reg=1'b1;
   end
