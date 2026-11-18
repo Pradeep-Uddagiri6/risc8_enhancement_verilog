@@ -16,7 +16,7 @@ module dut_register_bank(
 
   
  /*register bank declaration*/
-  reg [7:0] RB [15:0];
+  reg [9:0] RB [15:0];
 
 /* for loop iterator variable*/
 integer i;

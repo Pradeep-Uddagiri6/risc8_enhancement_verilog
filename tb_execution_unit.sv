@@ -106,7 +106,7 @@ function [9:0] ref_model_su;
     return exp_result_su;
   end
 endfunction
-/*reference model arithmetic unit*/    
+/*reference model ececution unit*/    
   always@(*) begin
     #0;	  
     case(res_sel)

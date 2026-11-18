@@ -1,18 +1,18 @@
-/*-----------------------dut instruction decoder\control unit-------------------------*/
+/*dut instruction decoder\control unit*/
 module dut_20bit_instruction_decoder (
   input [19:0] Instruction,
 
   output reg W_reg,
 	     Op2_sel,
              operation,
-
-             [3:0] W_addr,
+  
+  output reg [3:0] W_addr,
                    R_addr1,
                    R_addr2,
                    
-             [7:0] Imm_Data,
+  output reg [7:0] Imm_Data,
              
-             [1:0] Res_sel
+  output reg [1:0] Res_sel
 );
 
 /*---Instruvtion decoding logic---*/
