@@ -27,12 +27,14 @@ module tb_top_risc8_pipelined();
     out
   );
 /*declare variables to read data from ref memory*/
-  reg rdata1,
-      rdata2;
+  reg [7:0] rdata1,
+            rdata2;
 /*temprory variables for saving instruction decoded values*/
 reg [1:0] result_sel;
-reg operation,
-      op2_sel;
+reg rst,
+    write_reg,
+    operation,
+    op2_sel;
 reg [3:0] w_addr,
           raddr1,
 	  raddr2;
@@ -45,30 +47,46 @@ reg [7:0] imm_data;
   end
 /*stimulus generator*/
   initial begin
-    clk=1'b0;
+    clk = 1'b0;
+    rst = 1'b1;
 
-    for (k=0;k<16;k++) begin
-      ref_memory[k]=8'd0;
-    end	
+    if(rst) begin
+      for (k=0;k<16;k++) begin
+        ref_memory[k]=8'd0;
+      end	
+    end
+
+    #10 rst = 1'b0;
+
     for(i=0;i<16;i++) begin
       dut_top_inst1.rb1.RB[i]='0;
     end   
+
     repeat(200000) begin
       @(posedge clk)
       instruction= $random();
-      instruction_decoder(instruction,operation,op2_sel,result_sel,w_addr,raddr1,raddr2,imm_data);
-      if(op2_sel==1) begin
-        rdata1 = ref_memory[raddr1];
-        rdata2 = ref_memory[raddr2];
+      instruction_decoder(instruction,write_reg,operation,op2_sel,result_sel,w_addr,raddr1,raddr2,imm_data);
+      if(!rst) begin	
+        if(write_reg == 1'b0) begin
+            if(op2_sel==1) begin
+              rdata1 = ref_memory[raddr1];
+              rdata2 = ref_memory[raddr2];
+	      @(posedge clk);
+	      @(posedge clk);
+	      check_result;
+            end
+            else begin
+              rdata1 = ref_memory[raddr1];
+              rdata2 = imm_data;
+	      @(posedge clk);
+	      @(posedge clk);
+              check_result;
+            end
+          end 
+          /*else begin
+            ref_memory[w_addr]=exp_result;
+          end*/
       end
-      else begin
-	rdata1 = ref_memory[raddr1];
-	rdata1 = imm_data;
-      end	
-      #21;
-      
-      check_result;
-      ref_memory[w_addr]=exp_result;
     end
     $display("---------------------------------------------------");
     if(arith_fail_cnt+logic_fail_cnt+shift_fail_cnt==0) begin
@@ -83,14 +101,17 @@ reg [7:0] imm_data;
 /*task instruction decoder*/
 task instruction_decoder;
   input [19:0] instruction;
-  output operation,
+
+
+  output write_reg,
+	 operation,
 	 op2_sel;
   output [1:0] result_sel;
   output [3:0]  w_addr,
                raddr1,
                raddr2;
   output [7:0] imm_data;
-
+    write_reg = 1'b0;
     operation = instruction[17];
     op2_sel   = instruction[16];
     result_sel= instruction[19:18];
@@ -131,8 +152,8 @@ function [9:0] ref_model_su;
   input operation;
   begin
     case(operation)
-      1'b0: exp_result_su = d1 >> d2;
-      1'b1: exp_result_su = d1 << d2;
+      1'b0: exp_result_su = d2 >> d1[2:0];
+      1'b1: exp_result_su = d2 << d1[2:0];
       default: exp_result_su = 0; 
     endcase
     return exp_result_su;
@@ -144,6 +165,7 @@ task check_result;
     case(result_sel)
       2'b00: begin /*Arithmetic Unit*/	   
         exp_result = ref_model_au(rdata1,rdata2,operation);
+	#1;
 	if(exp_result!==out)begin
           arith_fail_cnt = arith_fail_cnt+1;
 	  $display("%0t ps [Arithmetic Unit Fail]",$time);
@@ -154,16 +176,19 @@ task check_result;
       end	
       2'b01: begin /*Logic Unit*/	    
         exp_result = ref_model_lu(rdata1,rdata2,operation);
+	#1;
 	if(exp_result!==out)begin
           logic_fail_cnt = logic_fail_cnt+1;
 	  $display("%0t ps [logic Unit Fail]",$time);
+	  $display("%0t ps exp_result=%0d out=%0d",$time,exp_result,out);
 	end
 	else begin
 	  logic_pass_cnt = logic_pass_cnt+1;
         end  
       end	
-      2'b11: begin /*Shift Unit*/	    
+      2'b10: begin /*Shift Unit*/	    
         exp_result = ref_model_su(rdata1,rdata2,operation);
+	#1;
 	if(exp_result!==out)begin
           shift_fail_cnt = shift_fail_cnt+1;
 	  $display("%0t ps [shift Unit Fail]",$time);

@@ -2,8 +2,8 @@
 module dut_20bit_instruction_decoder (
   input [19:0] Instruction,
 
-  output reg W_reg,
-	     Op2_sel,
+  output reg     W_reg,
+	       Op2_sel,
              operation,
   
   output reg [3:0] W_addr,
@@ -15,9 +15,9 @@ module dut_20bit_instruction_decoder (
   output reg [1:0] Res_sel
 );
 
-/*---Instruvtion decoding logic---*/
+/*---Instruction decoding logic---*/
   always@(Instruction) begin
-    W_reg     = 1'b1;
+    W_reg     = 1'b0;
     W_addr    = Instruction[15:12];
     Res_sel   = Instruction[19:18];
     Op2_sel   = Instruction[16];

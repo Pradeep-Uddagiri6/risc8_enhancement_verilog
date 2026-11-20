@@ -2,7 +2,7 @@
 
 module dut_register_bank(
   input       rst,
-  	write_reg,
+  	 write_reg,
 
   input [3:0] waddr,
   	      raddr1,
