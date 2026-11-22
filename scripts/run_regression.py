@@ -7,7 +7,7 @@ compares it with the *expected* verdict recorded in TESTS (the "baseline lock").
   default  : exit 0 if every actual verdict == expected verdict  -> detects unintended change
   --strict : expected verdict is PASS for everything             -> real design health (fails today)
 
-Usage: python3 scripts/run_regression.py [--strict] [--report] [unit|top|name ...]
+Usage: python3 scripts/run_regression.py [--strict] [--report] [--seed N] [unit|top|name ...]
 """
 import argparse, re, subprocess, sys, time, pathlib
 
@@ -24,20 +24,20 @@ TESTS = [
  ("arithmetic", "tb_arithmetic_unit", "tb/tb_arithmetic_unit.sv", ["rtl/dut_arithmetic_unit.sv"],
   r"ARITHMETIC_UNIT_TEST_PASSED", r"ARITHMETIC_UNIT_TEST_FAILED", "PASS", "clean"),
  ("logic", "tb_logic_unit", "tb/tb_logic_unit.sv", ["rtl/dut_logic_unit.sv"],
-  r"Logic Unit Tests passed", r"Logic Unit Tests failed", "PASS", "masks RTL-04 (ref model copies RTL)"),
+  r"Logic Unit Tests passed", r"Logic Unit Tests failed", "PASS", "RTL-04/D-02 open: model copies && / ||"),
  ("shift", "tb_shift_unit", "tb/tb_shift_unit.sv", ["rtl/dut_shift_unit.sv"],
   r"Logic Unit Tests passed", r"Logic Unit Tests failed", "PASS", "label typo; skips 2 vectors (TB-11)"),
  ("mux_op2", "tb_mux_operand2", "tb/tb_mux_operand2.sv", ["rtl/dut_mux_operand2.sv"],
   r"Mux_Op2_sel Test Passed", r"Mux_Op2_sel Test Failed", "PASS", "skips last vector (TB-11)"),
  ("decoder", "tb_20bit_instruction_decoder", "tb/tb_20bit_instruction_decoder.sv",
   ["rtl/dut_20bit_instruction_decoder.sv"],
-  r"INSTRUCTION_DECODER_TEST_PASSED", r"INSTRUCTION_DECODER_TEST_FAILED", "FAIL", "XFAIL RTL-01: W_reg tied to 0"),
+  r"INSTRUCTION_DECODER_TEST_PASSED", r"INSTRUCTION_DECODER_TEST_FAILED", "PASS", "RTL-01 fixed (W_reg=1)"),
  ("regbank", "tb_register_bank", "tb/tb_register_bank.sv", ["rtl/dut_register_bank.sv"],
-  r"Read After Write Test Pass", r"Read After Write Test Fail|Reset Test Fail", "PASS", "RTL-03 latch-style RF still passes"),
+  r"REGISTER_BANK_TEST_PASSED", r"REGISTER_BANK_TEST_FAILED", "PASS", "RTL-02/03 fixed: clocked RF, sync reset"),
  ("execution", "tb_execution_unit", "tb/tb_execution_unit.sv", ALL_RTL,
   r"\[execution Unit Test Pass\]", r"\[execution Unit Test Fail\]", "PASS", "vacuous pass (TB-06)"),
  ("top", "tb_top_risc8_pipelined", "tb/tb_top_risc8_pipelined.sv", ALL_RTL,
-  r"random test passed", r"random test failed", "FAIL", "XFAIL RTL-05: shift sensitivity list"),
+  r"TB_TOP_PASSED", r"TB_TOP_FAILED", "PASS", "back-to-back, predictor + regfile + ISA checks"),
 ]
 
 
@@ -52,6 +52,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--seed", type=int, default=None, help="pass +SEED=<n> to the random testbenches")
     ap.add_argument("--report", action="store_true", help="write results/baseline_results.md")
     a = ap.parse_args()
     BUILD.mkdir(parents=True, exist_ok=True)
@@ -68,7 +69,7 @@ def main():
             if rc != 0 or not vvp.exists():
                 actual, secs = "ERROR", 0.0
             else:
-                rc, out, secs = run(["vvp", str(vvp)], BUILD, log)
+                rc, out, secs = run(["vvp", str(vvp)] + ([f"+SEED={a.seed}"] if a.seed is not None else []), BUILD, log)
                 if re.search(fail, out):
                     actual = "FAIL"
                 elif re.search(pas, out):

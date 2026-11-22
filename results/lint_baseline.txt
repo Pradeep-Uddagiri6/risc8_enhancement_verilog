@@ -1,101 +1,63 @@
-%Warning-DECLFILENAME: rtl/dut_top_risc8_pipelined.sv:5:8: Filename 'dut_top_risc8_pipelined' does not match MODULE name: 'dut_top_risc_pipelined'
-    5 | module dut_top_risc_pipelined(
-      |        ^~~~~~~~~~~~~~~~~~~~~~
-                       ... For warning description see https://verilator.org/warn/DECLFILENAME?v=5.020
-                       ... Use "/* verilator lint_off DECLFILENAME */" and lint_on around source to disable this message.
-%Warning-IMPLICIT: rtl/dut_top_risc8_pipelined.sv:70:3: Signal definition not found, creating implicitly: 'rst'
-   70 |   rst,
-      |   ^~~
 %Warning-WIDTHEXPAND: rtl/dut_mux_4x1.sv:13:15: Operator ASSIGN expects 10 bits on the Assign RHS, but Assign RHS's VARREF 'in1' generates 8 bits.
-                                              : ... note: In instance 'dut_top_risc_pipelined.eu1.m2'
+                                              : ... note: In instance 'dut_top_risc8_pipelined.eu1.m2'
    13 |       2'd1:out=in1;
       |               ^
+                      ... For warning description see https://verilator.org/warn/WIDTHEXPAND?v=5.020
+                      ... Use "/* verilator lint_off WIDTHEXPAND */" and lint_on around source to disable this message.
 %Warning-WIDTHEXPAND: rtl/dut_mux_4x1.sv:14:15: Operator ASSIGN expects 10 bits on the Assign RHS, but Assign RHS's VARREF 'in2' generates 8 bits.
-                                              : ... note: In instance 'dut_top_risc_pipelined.eu1.m2'
+                                              : ... note: In instance 'dut_top_risc8_pipelined.eu1.m2'
    14 |       2'd2:out=in2;
       |               ^
 %Warning-WIDTHEXPAND: rtl/dut_mux_4x1.sv:15:15: Operator ASSIGN expects 10 bits on the Assign RHS, but Assign RHS's VARREF 'in3' generates 8 bits.
-                                              : ... note: In instance 'dut_top_risc_pipelined.eu1.m2'
+                                              : ... note: In instance 'dut_top_risc8_pipelined.eu1.m2'
    15 |       2'd3:out=in3;
       |               ^
 %Warning-WIDTHTRUNC: rtl/dut_logic_unit.sv:14:20: Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'Operand1' generates 8 bits.
-                                                : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    14 |     Result=Operand1&&Operand2;
       |                    ^~
 %Warning-WIDTHTRUNC: rtl/dut_logic_unit.sv:14:20: Logical operator LOGAND expects 1 bit on the RHS, but RHS's VARREF 'Operand2' generates 8 bits.
-                                                : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    14 |     Result=Operand1&&Operand2;
       |                    ^~
 %Warning-WIDTHEXPAND: rtl/dut_logic_unit.sv:14:11: Operator ASSIGN expects 8 bits on the Assign RHS, but Assign RHS's LOGAND generates 1 bits.
-                                                 : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                 : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    14 |     Result=Operand1&&Operand2;
       |           ^
 %Warning-WIDTHTRUNC: rtl/dut_logic_unit.sv:17:20: Logical operator LOGOR expects 1 bit on the LHS, but LHS's VARREF 'Operand1' generates 8 bits.
-                                                : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    17 |     Result=Operand1||Operand2;
       |                    ^~
 %Warning-WIDTHTRUNC: rtl/dut_logic_unit.sv:17:20: Logical operator LOGOR expects 1 bit on the RHS, but RHS's VARREF 'Operand2' generates 8 bits.
-                                                : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    17 |     Result=Operand1||Operand2;
       |                    ^~
 %Warning-WIDTHEXPAND: rtl/dut_logic_unit.sv:17:11: Operator ASSIGN expects 8 bits on the Assign RHS, but Assign RHS's LOGOR generates 1 bits.
-                                                 : ... note: In instance 'dut_top_risc_pipelined.eu1.lu1'
+                                                 : ... note: In instance 'dut_top_risc8_pipelined.eu1.lu1'
    17 |     Result=Operand1||Operand2;
       |           ^
 %Warning-WIDTHEXPAND: rtl/dut_arithmetic_unit.sv:15:20: Operator ADD expects 10 bits on the LHS, but LHS's VARREF 'operand1' generates 8 bits.
-                                                      : ... note: In instance 'dut_top_risc_pipelined.eu1.au1'
+                                                      : ... note: In instance 'dut_top_risc8_pipelined.eu1.au1'
    15 |     result=operand1+operand2;
       |                    ^
 %Warning-WIDTHEXPAND: rtl/dut_arithmetic_unit.sv:15:20: Operator ADD expects 10 bits on the RHS, but RHS's VARREF 'operand2' generates 8 bits.
-                                                      : ... note: In instance 'dut_top_risc_pipelined.eu1.au1'
+                                                      : ... note: In instance 'dut_top_risc8_pipelined.eu1.au1'
    15 |     result=operand1+operand2;
       |                    ^
 %Warning-WIDTHEXPAND: rtl/dut_arithmetic_unit.sv:18:20: Operator SUB expects 10 bits on the LHS, but LHS's VARREF 'operand1' generates 8 bits.
-                                                      : ... note: In instance 'dut_top_risc_pipelined.eu1.au1'
+                                                      : ... note: In instance 'dut_top_risc8_pipelined.eu1.au1'
    18 |     result=operand1-operand2;
       |                    ^
 %Warning-WIDTHEXPAND: rtl/dut_arithmetic_unit.sv:18:20: Operator SUB expects 10 bits on the RHS, but RHS's VARREF 'operand2' generates 8 bits.
-                                                      : ... note: In instance 'dut_top_risc_pipelined.eu1.au1'
+                                                      : ... note: In instance 'dut_top_risc8_pipelined.eu1.au1'
    18 |     result=operand1-operand2;
       |                    ^
-%Warning-WIDTHEXPAND: rtl/dut_register_bank.sv:33:19: Operator ASSIGN expects 10 bits on the Assign RHS, but Assign RHS's VARREF 'wdata' generates 8 bits.
-                                                    : ... note: In instance 'dut_top_risc_pipelined.rb1'
-   33 |         RB[waddr] = wdata;
-      |                   ^
-%Warning-WIDTHTRUNC: rtl/dut_register_bank.sv:36:16: Operator ASSIGN expects 8 bits on the Assign RHS, but Assign RHS's ARRAYSEL generates 10 bits.
-                                                   : ... note: In instance 'dut_top_risc_pipelined.rb1'
-   36 |         rdata1 = RB[raddr1];
-      |                ^
-%Warning-WIDTHTRUNC: rtl/dut_register_bank.sv:37:16: Operator ASSIGN expects 8 bits on the Assign RHS, but Assign RHS's ARRAYSEL generates 10 bits.
-                                                   : ... note: In instance 'dut_top_risc_pipelined.rb1'
-   37 |         rdata2 = RB[raddr2];
-      |                ^
-%Warning-WIDTHTRUNC: rtl/dut_top_risc8_pipelined.sv:123:15: Operator ASSIGNW expects 8 bits on the Assign RHS, but Assign RHS's VARREF 'result_q' generates 10 bits.
-                                                          : ... note: In instance 'dut_top_risc_pipelined'
-  123 |  assign wdata = result_q;
-      |               ^
-%Warning-UNUSEDSIGNAL: rtl/dut_top_risc8_pipelined.sv:43:13: Bits of signal are not used: 'result_q'[9:8]
-                                                           : ... note: In instance 'dut_top_risc_pipelined'
-   43 |   reg [9:0] result_q;
+%Warning-UNUSEDSIGNAL: rtl/dut_top_risc8_pipelined.sv:52:13: Bits of signal are not used: 'result_q'[9:8]
+                                                           : ... note: In instance 'dut_top_risc8_pipelined'
+   52 |   reg [9:0] result_q;
       |             ^~~~~~~~
-%Warning-UNDRIVEN: rtl/dut_top_risc8_pipelined.sv:70:3: Signal is not driven: 'rst'
-                                                      : ... note: In instance 'dut_top_risc_pipelined'
-   70 |   rst,
-      |   ^~~
-%Warning-LATCH: rtl/dut_register_bank.sv:23:3: Latch inferred for signal 'dut_top_risc_pipelined.rb1.RB' (not all control paths of combinational always assign a value)
-                                             : ... Suggest use of always_latch for intentional latches
-   23 |   always@(*) begin
-      |   ^~~~~~
-%Warning-LATCH: rtl/dut_register_bank.sv:23:3: Latch inferred for signal 'dut_top_risc_pipelined.rdata1' (not all control paths of combinational always assign a value)
-                                             : ... Suggest use of always_latch for intentional latches
-   23 |   always@(*) begin
-      |   ^~~~~~
-%Warning-LATCH: rtl/dut_register_bank.sv:23:3: Latch inferred for signal 'dut_top_risc_pipelined.rdata2' (not all control paths of combinational always assign a value)
-                                             : ... Suggest use of always_latch for intentional latches
-   23 |   always@(*) begin
-      |   ^~~~~~
-%Warning-BLKSEQ: rtl/dut_shift_unit.sv:17:11: Blocking assignment '=' in sequential logic process
-                                            : ... Suggest using delayed assignment '<='
-   17 |     Result=Operand2<<Operand1[2:0];
-      |           ^
-%Error: Exiting due to 25 warning(s)
+%Warning-UNUSEDSIGNAL: rtl/dut_shift_unit.sv:5:15: Bits of signal are not used: 'Operand1'[7:3]
+                                                 : ... note: In instance 'dut_top_risc8_pipelined.eu1.su1'
+    5 |   input [7:0] Operand1,
+      |               ^~~~~~~~
+%Error: Exiting due to 15 warning(s)

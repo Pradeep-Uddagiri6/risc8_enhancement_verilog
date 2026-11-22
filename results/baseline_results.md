@@ -5,10 +5,10 @@ Simulator: Icarus Verilog (`iverilog -g2012`). Expected = locked baseline verdic
 | test | expected | actual | result | note |
 |---|---|---|---|---|
 | arithmetic | PASS | PASS | ok | clean |
-| logic | PASS | PASS | ok | masks RTL-04 (ref model copies RTL) |
+| logic | PASS | PASS | ok | RTL-04/D-02 open: model copies && / || |
 | shift | PASS | PASS | ok | label typo; skips 2 vectors (TB-11) |
 | mux_op2 | PASS | PASS | ok | skips last vector (TB-11) |
-| decoder | FAIL | FAIL | ok | XFAIL RTL-01: W_reg tied to 0 |
-| regbank | PASS | PASS | ok | RTL-03 latch-style RF still passes |
+| decoder | PASS | PASS | ok | RTL-01 fixed (W_reg=1) |
+| regbank | PASS | PASS | ok | RTL-02/03 fixed: clocked RF, sync reset |
 | execution | PASS | PASS | ok | vacuous pass (TB-06) |
-| top | FAIL | FAIL | ok | XFAIL RTL-05: shift sensitivity list |
+| top | PASS | PASS | ok | back-to-back, predictor + regfile + ISA checks |

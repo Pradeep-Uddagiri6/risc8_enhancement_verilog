@@ -92,16 +92,37 @@ Positive notes: write-back alignment (`write_reg_q_q_q`, `waddr_q_q_q`, `result_
 
 ---
 
+### 2.3 Status of findings after stabilization (2026-11-21)
+
+| Finding | Status | How verified |
+|---|---|---|
+| RTL-01 W_reg tied to 0 | **fixed** | decoder TB passes; mutation M02 caught |
+| RTL-02 no rst port | **fixed** | top has `rst`; mutations M03/M04 caught |
+| RTL-03 latch-style register file | **fixed** | clocked RF; new `tb_register_bank`; M13 caught; Verilator LATCH warnings gone |
+| RTL-05 shift sensitivity list | **fixed** | M01 caught |
+| RTL-07 naming | **fixed** | top module/file names match |
+| RTL-08 no hazard handling | **documented**, pinned by directed test (M12 caught) | D-03 |
+| RTL-04 logical vs bitwise | **open** (D-02) | M15 caught = change is detectable |
+| RTL-06, RTL-09, RTL-10 | open / partial | |
+| TB-01 operands always 0 | **fixed** (operand1 non-zero in ~56 % of instrs) | stats in top TB summary |
+| TB-02 one instr at a time | **fixed** | 1 instr/clock, RAW dist 1/2/3 counted |
+| TB-03 drive race / backdoor | **fixed** | negedge drive, no backdoor writes |
+| TB-04 res_sel=11 unchecked | **fixed** | |
+| TB-05 ref models copy RTL | **partial**: top TB model is spec-based and cross-checked by a sequential ISA model; logic semantics still mirror RTL (D-02) | |
+| TB-06, TB-08, TB-09, TB-10, TB-11 | open | |
+
+Mutation campaign (16 RTL mutations: reset, write-back alignment, enables, muxes, shift/logic/arith, forwarding): **16/16 caught**.
+
 ## 3. Open decisions (answer these before the related tasks start)
 
 | ID | Question | Options | Decision |
 |---|---|---|---|
-| D-01 | How does an instruction request a register write? | (a) every instruction writes back except `res_sel=11` (treated as NOP) · (b) steal a bit / widen to 21-bit · (c) separate opcode field | ☐ |
-| D-02 | Logic unit semantics | bitwise `&`,`\|` (recommended for an 8-bit datapath) vs keep logical `&&`,`\|\|` | ☐ |
-| D-03 | RAW hazard policy | document "insert 2 NOPs" · stall/interlock · forwarding network | ☐ |
+| D-01 | How does an instruction request a register write? | (a) every instruction writes back except `res_sel=11` (treated as NOP) · (b) steal a bit / widen to 21-bit · (c) separate opcode field | ☑ **default taken 2026-11-21: `W_reg=1` for every instruction (res_sel=11 writes 0, no true NOP yet).** Revisit with P4-03 |
+| D-02 | Logic unit semantics | bitwise `&`,`\|` (recommended for an 8-bit datapath) vs keep logical `&&`,`\|\|` | ☐ **OPEN – RTL and all reference models still use `&&`/`\|\|`** (mutation M15 proves a change is detected, so flipping it is a 3-line edit) |
+| D-03 | RAW hazard policy | document "insert 2 NOPs" · stall/interlock · forwarding network | ◐ **documented for now**: no forwarding, dependent instruction must be ≥3 issues after the writer (distance 1,2 read the OLD value). Locked by a directed test; P4-01 will change it |
 | D-04 | Result width / flags | keep 10-bit `out` + 8-bit writeback (truncate) · add C/Z/N/V flags register | ☐ |
 | D-05 | Shift semantics | keep (value=operand2, amount=operand1[2:0], logical) · swap operands · add arithmetic shift/rotate | ☐ |
-| D-06 | Reg R0 | general-purpose (current) vs hard-wired zero | ☐ |
+| D-06 | Reg R0 | general-purpose (current) vs hard-wired zero | ☑ general-purpose kept |
 | D-07 | Scope of "processor" | stay a pipelined datapath fed by an instruction port vs add PC + instruction memory (+ data memory/branches) | ☐ |
 
 Open environment questions: **O-01** which simulators are available to you (Questa/VCS/Xcelium/Verilator/EDA Playground)? UVM (P5) requires one that supports it.
@@ -172,24 +193,24 @@ Open environment questions: **O-01** which simulators are available to you (Ques
 For each item: write/enable a failing test → fix RTL → test passes → commit with the finding ID.
 | ID | Task | Closes | Status |
 |---|---|---|---|
-| P2-01 | Shift unit: `always @(*)` (+ per D-05 semantics) | RTL-05, RTL-06 | ☐ |
-| P2-02 | Logic unit bitwise ops (per D-02) | RTL-04 | ☐ |
-| P2-03 | Top: add `clk`/`rst` ports, wire reset to regfile | RTL-02 | ☐ |
-| P2-04 | Register file rewrite: synchronous write, async/sync reset (spec), combinational reads, 8-bit storage, defined same-address behaviour | RTL-03 | ☐ |
-| P2-05 | Decoder: write-enable per D-01 | RTL-01 | ☐ |
-| P2-06 | Result mux: defined `res_sel=11` behaviour + `default` branches | RTL-10 | ☐ |
-| P2-07 | Lint-clean pass (Verilator -Wall), named port connections | RTL-10 | ☐ |
+| P2-01 | Shift unit: `always @(*)` (+ per D-05 semantics) | RTL-05, RTL-06 | ☑ sensitivity fixed + comment; D-05 semantics unchanged/open |
+| P2-02 | Logic unit bitwise ops (per D-02) | RTL-04 | ☐ waiting for D-02 |
+| P2-03 | Top: add `clk`/`rst` ports, wire reset to regfile | RTL-02 | ☑ sync active-high `rst`; also flushes the write-enable chain; module renamed `dut_top_risc8_pipelined`, named port connections |
+| P2-04 | Register file rewrite: synchronous write, async/sync reset (spec), combinational reads, 8-bit storage, defined same-address behaviour | RTL-03 | ☑ clocked, sync reset (priority over write), comb read = read-before-write |
+| P2-05 | Decoder: write-enable per D-01 | RTL-01 | ☑ `W_reg=1`, `always @(*)` |
+| P2-06 | Result mux: defined `res_sel=11` behaviour + `default` branches | RTL-10 | ◐ res_sel=11 = write 0 is now specified and tested; `default` branches/named ports in sub-units pending |
+| P2-07 | Lint-clean pass (Verilator -Wall), named port connections | RTL-10 | ◐ 25 -> 15 warnings (remaining: width/unused, no latches, no implicit nets); ratchet re-locked at 15 |
 
 ### Phase 3 – Testbench modernisation to L2 (3–4 sessions)
 | ID | Task | Closes | Status |
 |---|---|---|---|
-| P3-01 | Make every unit TB compile on ≥2 simulators (string literals, typos, begin/end) | TB-07 | ☐ |
+| P3-01 | Make every unit TB compile on ≥2 simulators (string literals, typos, begin/end) | TB-07 | ◐ Icarus clean; second simulator not yet tried (O-01) |
 | P3-02 | Replace copied ref models with spec-based models in one shared package/file | TB-05 | ☐ |
 | P3-03 | Directed corner-case tests per unit | TB-09 | ☐ |
 | P3-04 | Fix `tb_execution_unit`: correct res_sel map, 10k+ vectors, `!==`, clock-based check | TB-06, TB-08 | ☐ |
-| P3-05 | Top TB: reset via port, no backdoor, drive on negedge/NBA, model write-back so operands are non-trivial | TB-01, TB-03 | ☐ |
-| P3-06 | Top TB: back-to-back instruction streams with predictor queue (pipeline-aware scoreboard) | TB-02 | ☐ |
-| P3-07 | Check `res_sel=11` and illegal inputs | TB-04 | ☐ |
+| P3-05 | Top TB: reset via port, no backdoor, drive on negedge/NBA, model write-back so operands are non-trivial | TB-01, TB-03 | ☑ (read-only hierarchical peeks into `rb1.RB` for checking; no backdoor writes) |
+| P3-06 | Top TB: back-to-back instruction streams with predictor queue (pipeline-aware scoreboard) | TB-02 | ☑ 1 instr/clock, EX/write-back/regfile checked every cycle, ISA-model cross-check, reset injection |
+| P3-07 | Check `res_sel=11` and illegal inputs | TB-04 | ◐ res_sel=11 checked (directed + random); X/illegal-input checks pending |
 | P3-08 | SVA bind file (reset, X-check, alignment, regfile RAW) | TB-09 | ☐ |
 | P3-09 | Functional covergroups for F-01…F-12; coverage report script | TB-09 | ☐ |
 | P3-10 | Regression runner: N seeds, summary table, non-zero exit on failure | TB-09 | ☐ |
@@ -239,3 +260,4 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 |---|---|---|---|
 | 2026-11-21 | Uploaded files reviewed; baseline compiled/simulated on Icarus; findings register, vplan and roadmap created | P0-01 | Decide D-01…D-07 (esp. D-01, D-02, D-05); then P0-02…P0-06 |
 | 2026-11-21 (2) | Baseline cleanup: repo restructure, compile fixes (string literals, `$dispaly`, arithmetic naming), Makefile + regression runner with baseline lock and strict mode, Verilator lint ratchet (25 warnings recorded) | P0-02, P0-04; P0-03/05/06 partial | Decide D-01…D-07, then P1 spec |
+| 2026-11-21 (3) | Stabilization: `W_reg`/`rst` added, clocked register file, shift sensitivity fixed, top renamed; new pipeline-aware top TB (back-to-back, predictor, ISA cross-check, reset injection, hazard-window test), new regbank TB; 16/16 mutations caught; lint 25->15; all 8 TBs PASS | RTL-01/02/03/05/07, TB-01/02/03/04, P2-01/03/04/05, P3-05/06 | Decide D-02 (logic ops), D-05 (shift), D-03 (hazards); then P1 spec |

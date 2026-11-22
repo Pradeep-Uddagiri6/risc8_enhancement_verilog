@@ -17,17 +17,28 @@ Needs Icarus Verilog (`iverilog`, `vvp`), Verilator (lint) and Python 3.
 ```
 make            # baseline-lock regression + lint ratchet
 make unit       # unit TBs only        make top   # top-level only
-make strict     # every TB must PASS   (fails today: see Known issues)
-make lint       # fails if Verilator warnings exceed the recorded 25
+make strict     # every TB must PASS (passes since the stabilization step)
+make seeds      # top-level TB over 5 random seeds
+make lint       # fails if Verilator warnings exceed the recorded 15
 make report     # regenerate results/baseline_results.md
 ```
-`make` exits 0 when every test matches its **locked baseline verdict**. Two tests are expected-FAIL
-(`decoder`, `top`) because they expose real bugs that Phase 2 will fix; when a fix lands, the lock
-flags a MISMATCH and the expected verdict is updated in `scripts/run_regression.py`.
+`make` exits 0 when every test matches its **locked baseline verdict** (all 8 are PASS now).
 
-## Known issues (full list in docs/ROADMAP_AND_VPLAN.md)
-- Decoder drives `W_reg = 0`, so the register file is never written (RTL-01)
-- Shift unit sensitivity list misses `Operand2` -> 18,550 top-level mismatches (RTL-05)
-- Logic unit uses `&&`/`||` instead of bitwise ops; TB models copy it (RTL-04)
-- No `rst` port on the top; latch-style register file (RTL-02/03)
-- Pipeline TB feeds one instruction at a time with operand1 always 0 (TB-01/02)
+## Architecture (stabilized)
+`instruction[19:0]` = `{res_sel[1:0], op, op2_sel, waddr[3:0], raddr1[3:0], imm/raddr2[7:0]}`
+- `res_sel` 00 add/sub, 01 and/or (logical operators, D-02 open), 10 shift (>> / <<, value = operand2, amount = operand1[2:0]), 11 write 0
+- `op2_sel` 0 = immediate, 1 = register `raddr2`; every instruction writes back (`W_reg = 1`)
+- `rst`: synchronous, active high; clears the register file and flushes in-flight writes
+- Timing (instruction presented before edge P0): `out` = EX result valid after P1, register write commits at P3
+- No forwarding: a dependent instruction must be >= 3 issues after the writer (distance 1 and 2 read the old value)
+
+## Verification status
+`tb_top_risc8_pipelined` issues one instruction per clock and checks, every cycle, the EX result, the write-back
+stage and the whole register file against a cycle-accurate predictor; hazard-free random phases are also cross-checked
+by a sequential ISA model; resets are injected into the running pipeline. 16 RTL mutations are all caught.
+
+## Known issues / open decisions (full list in docs/ROADMAP_AND_VPLAN.md)
+- Logic unit uses `&&`/`||` instead of bitwise ops; the reference models copy it (D-02)
+- Shift semantics (value=operand2, amount=operand1[2:0], logical) unchanged (D-05)
+- No hazard interlock/forwarding (D-03); no true NOP encoding (D-01)
+- `tb_execution_unit` is still weak (TB-06); unit TBs skip a few vectors (TB-11); no coverage/SVA yet

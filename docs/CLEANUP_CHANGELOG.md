@@ -20,3 +20,15 @@ still pending: trailing comma in a `$display` in `tb_register_bank` (compiles on
 
 ## Baseline (Icarus 12, Verilator 5.020)
 See `results/baseline_results.md` and `results/lint_baseline.txt` (25 warnings: WIDTH x17, LATCH x3, others x5).
+
+---
+# Stabilization step (functional changes, on top of v0.1-baseline)
+| Area | Change | Finding |
+|---|---|---|
+| Decoder | `W_reg = 1'b1`; `always @(*)`; instruction format documented in the file header | RTL-01 |
+| Register file | rewritten: `clk`, sync reset, sync write, comb read, 8-bit storage | RTL-03 |
+| Top | `rst` port, write-enable chain reset/flush, `wdata = result_q[7:0]`, named connections, module renamed `dut_top_risc8_pipelined` | RTL-02, RTL-07 |
+| Shift | `always @(*)`; comment says logical shift | RTL-05, RTL-06 (comment) |
+| TB top | rewritten: back-to-back, predictor, ISA cross-check, reset injection, hazard-window test, `+SEED`/`+NRAND` | TB-01..04 |
+| TB regbank | rewritten for the clocked interface (reset, exhaustive write sweep, no-write, mid-reset, R0/R15) | |
+| Flow | decoder and top expected verdicts flipped XFAIL -> PASS; `--seed`, `make seeds`; lint baseline 25 -> 15 | |

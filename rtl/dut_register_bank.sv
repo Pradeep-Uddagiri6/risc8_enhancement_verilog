@@ -1,42 +1,39 @@
 /*--dut register_bank---*/
-
+/* 16 x 8-bit register file.
+   - synchronous, active-high reset clears all registers (reset has priority over write)
+   - synchronous write on posedge clk when write_reg=1
+   - two combinational read ports (read-before-write: a same-cycle write is visible after the edge) */
 module dut_register_bank(
-  input       rst,
-  	 write_reg,
+  input       clk,
+              rst,
+              write_reg,
 
   input [3:0] waddr,
-  	      raddr1,
-	      raddr2,
+              raddr1,
+              raddr2,
 
   input [7:0] wdata,
 
-  output reg [7:0] rdata1,
-	  	   rdata2
+  output [7:0] rdata1,
+               rdata2
  );
 
  /*register bank declaration*/
-  reg [9:0] RB [15:0];
+  reg [7:0] RB [0:15];
 
-/* for loop iterator variable*/
-integer i;
-  /*----read write logic----*/
-  always@(*) begin
+  integer i;
+
+  always@(posedge clk) begin
     if(rst) begin
-      for(i=0;i<16;i++)begin
-    	RB[i]= '0;
-       end
-      rdata1 = 8'd0;
-      rdata2 = 8'd0;
+      for(i=0;i<16;i=i+1) begin
+        RB[i] <= 8'd0;
+      end
     end
-    else begin
-      if(write_reg==1'b1) begin
-        RB[waddr] = wdata;
-      end
-      else begin
-        rdata1 = RB[raddr1];
-        rdata2 = RB[raddr2];
-      end
+    else if(write_reg) begin
+      RB[waddr] <= wdata;
     end
   end
-endmodule
 
+  assign rdata1 = RB[raddr1];
+  assign rdata2 = RB[raddr2];
+endmodule

@@ -4,7 +4,7 @@ set -u
 cd "$(dirname "$0")/.."
 BASE_FILE=results/lint_baseline_count
 mkdir -p sim/logs results
-verilator --lint-only -Wall --top-module dut_top_risc_pipelined \
+verilator --lint-only -Wall --top-module dut_top_risc8_pipelined \
   rtl/dut_arithmetic_unit.sv rtl/dut_logic_unit.sv rtl/dut_shift_unit.sv rtl/dut_mux_4x1.sv \
   rtl/dut_execution_unit.sv rtl/dut_mux_operand2.sv rtl/dut_register_bank.sv \
   rtl/dut_20bit_instruction_decoder.sv rtl/dut_top_risc8_pipelined.sv > sim/logs/lint.log 2>&1

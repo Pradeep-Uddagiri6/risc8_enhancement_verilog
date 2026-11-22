@@ -8,8 +8,8 @@ module dut_shift_unit  (
   output reg [7:0] Result
 );
 
-/*Arithmetic right and left shift operations*/
-always@(Operation,Operand1,Operand1)begin
+/*Logical right and left shift of Operand2 by Operand1[2:0] (semantics: see D-05)*/
+always@(*)begin
   if(Operation==1'b0) begin
     Result=Operand2>>Operand1[2:0];
   end
@@ -18,4 +18,3 @@ always@(Operation,Operand1,Operand1)begin
   end
 end
 endmodule
-
