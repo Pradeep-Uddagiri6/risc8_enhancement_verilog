@@ -1,0 +1,12 @@
+sim/build/
+sim/logs/
+*.vvp
+*.vcd
+*.fst
+*.log
+obj_dir/
+work/
+transcript
+vsim.wlf
+*.swp
+__pycache__/

@@ -1,6 +1,6 @@
-// Airthmetic Unit_RISC_Processor.
+// Arithmetic Unit_RISC_Processor.
 
-module arithmetic_unit(operation,operand1,operand2,result);
+module dut_arithmetic_unit(operation,operand1,operand2,result);
 //input ports declaration
   input      operation;
   input [7:0] operand1;
@@ -16,10 +16,6 @@ always@(operand1,operand2,operation)
   end
   else begin
     result=operand1-operand2;
-  end			
+  end
 endmodule
-
-
-
-
 

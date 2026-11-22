@@ -1,10 +1,10 @@
 /*test bench logic unit*/
 module tb_logic_unit;
-/*declare stimulas to dut as reg*/  
+/*declare stimulas to dut as reg*/
   reg Operation;
   reg [7:0] Operand1,
             Operand2;
-/*declare wire to capture dut output*/  
+/*declare wire to capture dut output*/
   wire [7:0] Result;
 /*for loop iterator variable*/
   integer i,
@@ -18,7 +18,7 @@ module tb_logic_unit;
 	  checked_txn_cnt =0;
 /*temporary variables*/
   reg [7:0] exp_result;
-/*dut logic unit instantiation*/  
+/*dut logic unit instantiation*/
 dut_logic_unit lu1(
   Operation,
   Operand1,
@@ -51,11 +51,7 @@ dut_logic_unit lu1(
 	    $display("-------------------------");
 	    $display("%0t pa [AND Error]",$time );
 	    $display(
-	       "%0t ps Operation  = %0b
-	               Operand1   = %0b
-	               Operand2   = %0b
-		       result     = %0b
-		       exp_result = %0b",
+	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n		       result     = %0b\n		       exp_result = %0b",
 		$time,
 		Operation,
 		Operand1,
@@ -72,17 +68,13 @@ dut_logic_unit lu1(
 	    checked_txn_cnt = checked_txn_cnt+1;
 	  end
 	  else begin
-            #0;		  
+            #0;
 	    or_fail_cnt = or_fail_cnt+1;
 	    checked_txn_cnt = checked_txn_cnt+1;
 	    $display("-------------------------");
 	    $display("%0t pa [OR Error]",$time );
 	    $display(
-	       "%0t ps Operation  = %0b
-	               Operand1   = %0b
-	               Operand2   = %0b
-	               result     = %0b
-	               exp_result = %0b",
+	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n	               result     = %0b\n	               exp_result = %0b",
 	        $time,
 	        Operation,
 	        Operand1,
@@ -101,7 +93,7 @@ dut_logic_unit lu1(
   	Operation=1;
       end
       #1;
-    end 
+    end
     $display("-------------------------------------------");
     $display("%0t ps and_pass_cnt=%0d",$time,and_pass_cnt);
     $display("%0t ps and_fail_cnt=%0d",$time,and_fail_cnt);

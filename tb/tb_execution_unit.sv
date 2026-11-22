@@ -6,7 +6,7 @@ module tb_execution_unit;
 	    d2;
   reg [1:0] res_sel;
   reg operation;
-/*declare output of dut as wire*/ 
+/*declare output of dut as wire*/
   wire [9:0] result;
 /*declare expected results variables*/
   reg [9:0] exp_result,
@@ -20,7 +20,7 @@ module tb_execution_unit;
 	  logic_fail_cnt=0,
 	  shift_pass_cnt=0,
 	  shift_fail_cnt=0;
-/* dut execution unit instantiation*/  
+/* dut execution unit instantiation*/
 dut_execution_unit eu1 (d1,d2,operation,res_sel,result);
 /*stimulus generator*/
 initial begin
@@ -57,7 +57,7 @@ initial begin
   else begin
     $display("%0t ps [Shift Unit Test Fail]",$time);
   end
-/*execution unit pass fail condition*/    	  
+/*execution unit pass fail condition*/
   if(arith_fail_cnt+logic_fail_cnt+shift_fail_cnt==0)begin
     $display("%0t ps [execution Unit Test Pass]",$time);
   end
@@ -75,7 +75,7 @@ function [9:0] ref_model_au;
     case(operation)
       1'b0: exp_result_au = d1 + d2;
       1'b1: exp_result_au = d1 - d2;
-      default: exp_result_au = 0; 
+      default: exp_result_au = 0;
     endcase
     return exp_result_au;
   end
@@ -88,7 +88,7 @@ function [9:0] ref_model_lu;
     case(operation)
       1'b0: exp_result_lu = d1 && d2;
       1'b1: exp_result_lu = d1 || d2;
-      default: exp_result_lu = 0; 
+      default: exp_result_lu = 0;
     endcase
     return exp_result_lu;
   end
@@ -101,16 +101,16 @@ function [9:0] ref_model_su;
     case(operation)
       1'b0: exp_result_su = d1 >> d2;
       1'b1: exp_result_su = d1 << d2;
-      default: exp_result_su = 0; 
+      default: exp_result_su = 0;
     endcase
     return exp_result_su;
   end
 endfunction
-/*reference model ececution unit*/    
+/*reference model ececution unit*/
   always@(*) begin
-    #0;	  
+    #0;
     case(res_sel)
-      2'b00: begin /*Arithmetic Unit*/	   
+      2'b00: begin /*Arithmetic Unit*/
         exp_result = ref_model_au(d1,d2,operation);
 	if(exp_result!=result)begin
           arith_fail_cnt = arith_fail_cnt+1;
@@ -118,9 +118,9 @@ endfunction
 	end
 	else begin
 	  arith_pass_cnt = arith_pass_cnt+1;
-        end  
-      end	
-      2'b01: begin /*Logic Unit*/	    
+        end
+      end
+      2'b01: begin /*Logic Unit*/
         exp_result = ref_model_lu(d1,d2,operation);
 	if(exp_result!=result)begin
           logic_fail_cnt = logic_fail_cnt+1;
@@ -128,9 +128,9 @@ endfunction
 	end
 	else begin
 	  logic_pass_cnt = logic_pass_cnt+1;
-        end  
-      end	
-      2'b11: begin /*Shift Unit*/	    
+        end
+      end
+      2'b11: begin /*Shift Unit*/
         exp_result = ref_model_su(d1,d2,operation);
 	if(exp_result!=result)begin
           shift_fail_cnt = shift_fail_cnt+1;
@@ -138,10 +138,10 @@ endfunction
 	end
 	else begin
 	  shift_pass_cnt = shift_pass_cnt+1;
-        end  
+        end
       end
       default: exp_result =0;
-    endcase  
+    endcase
   end
 endmodule
-          
+

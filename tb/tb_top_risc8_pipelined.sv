@@ -42,7 +42,7 @@ reg [7:0] imm_data;
 /*reference memory model*/
  reg [9:0]ref_memory[15:0];
 /*clock generation 20mhz*/
-  always begin 
+  always begin
     #5 clk=~clk;
   end
 /*stimulus generator*/
@@ -53,20 +53,20 @@ reg [7:0] imm_data;
     if(rst) begin
       for (k=0;k<16;k++) begin
         ref_memory[k]=8'd0;
-      end	
+      end
     end
 
     #10 rst = 1'b0;
 
     for(i=0;i<16;i++) begin
       dut_top_inst1.rb1.RB[i]='0;
-    end   
+    end
 
     repeat(200000) begin
       @(posedge clk)
       instruction= $random();
       instruction_decoder(instruction,write_reg,operation,op2_sel,result_sel,w_addr,raddr1,raddr2,imm_data);
-      if(!rst) begin	
+      if(!rst) begin
         if(write_reg == 1'b0) begin
             if(op2_sel==1) begin
               rdata1 = ref_memory[raddr1];
@@ -82,7 +82,7 @@ reg [7:0] imm_data;
 	      @(posedge clk);
               check_result;
             end
-          end 
+          end
           /*else begin
             ref_memory[w_addr]=exp_result;
           end*/
@@ -101,7 +101,6 @@ reg [7:0] imm_data;
 /*task instruction decoder*/
 task instruction_decoder;
   input [19:0] instruction;
-
 
   output write_reg,
 	 operation,
@@ -128,7 +127,7 @@ function [9:0] ref_model_au;
     case(operation)
       1'b0: exp_result_au = d1 + d2;
       1'b1: exp_result_au = d1 - d2;
-      default: exp_result_au = 0; 
+      default: exp_result_au = 0;
     endcase
     return exp_result_au;
   end
@@ -141,7 +140,7 @@ function [9:0] ref_model_lu;
     case(operation)
       1'b0: exp_result_lu = d1 && d2;
       1'b1: exp_result_lu = d1 || d2;
-      default: exp_result_lu = 0; 
+      default: exp_result_lu = 0;
     endcase
     return exp_result_lu;
   end
@@ -154,16 +153,16 @@ function [9:0] ref_model_su;
     case(operation)
       1'b0: exp_result_su = d2 >> d1[2:0];
       1'b1: exp_result_su = d2 << d1[2:0];
-      default: exp_result_su = 0; 
+      default: exp_result_su = 0;
     endcase
     return exp_result_su;
   end
 endfunction
 /*reference model risc8 pipeleined*/
-task check_result;   
+task check_result;
   begin
     case(result_sel)
-      2'b00: begin /*Arithmetic Unit*/	   
+      2'b00: begin /*Arithmetic Unit*/
         exp_result = ref_model_au(rdata1,rdata2,operation);
 	#1;
 	if(exp_result!==out)begin
@@ -172,9 +171,9 @@ task check_result;
 	end
 	else begin
 	  arith_pass_cnt = arith_pass_cnt+1;
-        end  
-      end	
-      2'b01: begin /*Logic Unit*/	    
+        end
+      end
+      2'b01: begin /*Logic Unit*/
         exp_result = ref_model_lu(rdata1,rdata2,operation);
 	#1;
 	if(exp_result!==out)begin
@@ -184,9 +183,9 @@ task check_result;
 	end
 	else begin
 	  logic_pass_cnt = logic_pass_cnt+1;
-        end  
-      end	
-      2'b10: begin /*Shift Unit*/	    
+        end
+      end
+      2'b10: begin /*Shift Unit*/
         exp_result = ref_model_su(rdata1,rdata2,operation);
 	#1;
 	if(exp_result!==out)begin
@@ -195,11 +194,11 @@ task check_result;
 	end
 	else begin
 	  shift_pass_cnt = shift_pass_cnt+1;
-        end  
+        end
       end
       default: exp_result =0;
-    endcase  
+    endcase
   end
-endtask  
+endtask
 endmodule
 

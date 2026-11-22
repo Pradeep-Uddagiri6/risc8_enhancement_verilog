@@ -11,9 +11,9 @@ module tb_20bit_instruction_decoder;
    wire [3:0] W_addr,
               R_addr1,
               R_addr2;
-       
+
    wire [7:0] Imm_Data;
-       
+
    wire [1:0] Res_sel;
 
 /*self-checking scoreboard variables*/
@@ -34,9 +34,9 @@ module tb_20bit_instruction_decoder;
    reg [3:0] expected_W_addr,
               expected_R_addr1,
               expected_R_addr2;
-       
+
    reg [7:0] expected_Imm_Daa;
-       
+
    reg [1:0] expected_Res_sel;
 
 /*-------------------dut instatiation--------------------*/
@@ -56,9 +56,9 @@ module tb_20bit_instruction_decoder;
   initial begin
     repeat(200000) begin
       Instruction = $random();
-      
+
       gen_instr   = Instruction;
-     
+
       gen_txn_cnt  = gen_txn_cnt+1;
       pend_txn_cnt = pend_txn_cnt+1;
 
@@ -85,14 +85,14 @@ module tb_20bit_instruction_decoder;
   if (instr_pass_cnt + instr_fail_cnt + pend_txn_cnt == gen_txn_cnt) begin
     $display("\nALL_%0d_TXNS_CHECKED",gen_txn_cnt);
   end
-     
+
   if (checked_txn_cnt==200000 && instr_fail_cnt==0) begin
     $display("\nINSTRUCTION_DECODER_TEST_PASSED");
   end
   else begin
     $display("\nINSTRUCTION_DECODER_TEST_FAILED");
   end
-  
+
   $display("----------------------------------------------------------------------------------------------------- \n");
   $display("[simulation_time_at_finish=%0t] Simulation Completed",$time);
   $display("----------------------------------------------------------------------------------------------------- \n");
@@ -127,18 +127,10 @@ end
 	checked_txn_cnt = checked_txn_cnt+1;
 	pend_txn_cnt    = pend_txn_cnt -1;
 	instr_fail_cnt  = instr_fail_cnt+1;
-        
+
 	$display("--------------------------------------------------------------------------------------------------------");
         $display(
-	  "%0t [DECODE ERROR] 
-	  W_reg = %0b 
-	  W_addr = %0b
-	  Res_sel = %0b
-	  Op2_sel = %0b
-          R_addr1 = %0b
-	  R_addr2 = %0b
-	  Imm_Data = %0b
-	  operation = %0b",
+	  "%0t [DECODE ERROR]\n	  W_reg = %0b\n	  W_addr = %0b\n	  Res_sel = %0b\n	  Op2_sel = %0b\n          R_addr1 = %0b\n	  R_addr2 = %0b\n	  Imm_Data = %0b\n	  operation = %0b",
 	  $time,
 	  W_reg,
 	  W_addr,
@@ -150,6 +142,6 @@ end
 	  Operation
 	);
       end
-    end  
+    end
   end
 endmodule

@@ -5,13 +5,12 @@ module tb_arithmetic_unit;
   reg [7:0] operand1;
   reg [7:0] operand2;
 
-//Output driven by DUT declared as wire 
+//Output driven by DUT declared as wire
   wire [9:0] result;
 
-
-  reg [9:0]             expected_result; 
+  reg [9:0]             expected_result;
   reg [16:0]   generated_inputs_pattern;
-  
+
 //scoreboard counter variables
   integer txn_cnt        =0;
   integer checked_cnt    =0;
@@ -20,19 +19,19 @@ module tb_arithmetic_unit;
   integer sub_fail_cnt   =0;
   integer sub_pass_cnt   =0;
   integer pend_txn_cnt   =0;
-  
+
 //design module instantiation with ordered connections
-arithmetic_unit au1 (operation,operand1,operand2,result);
+dut_arithmetic_unit au1 (operation,operand1,operand2,result);
 
 //random stimulus generator
 initial begin
   repeat(200000) begin
-    {operation,operand1,operand2}=$random(); 
+    {operation,operand1,operand2}=$random();
     generated_inputs_pattern= {operation,operand1,operand2};
     txn_cnt=txn_cnt+1;
     pend_txn_cnt = pend_txn_cnt+1;
     #10;
-    
+
     //$display("----------------------------------------------------------------------");
   end
 
@@ -50,14 +49,14 @@ initial begin
   if (add_pass_cnt + add_fail_cnt + sub_pass_cnt + sub_fail_cnt + pend_txn_cnt == txn_cnt) begin
     $display("\nALL_%0d_TXNS_CHECKED",txn_cnt);
   end
-     
+
   if (checked_cnt==200000 && add_fail_cnt==0 && sub_fail_cnt==0) begin
     $display("\nARITHMETIC_UNIT_TEST_PASSED");
   end
   else begin
     $display("\nARITHMETIC_UNIT_TEST_FAILED");
   end
-  
+
   $display("----------------------------------------------------------------------------------------------------- \n");
   $display("[simulation_time_at_finish=%0t] Simulation Completed",$time);
   $display("----------------------------------------------------------------------------------------------------- \n");
@@ -85,26 +84,26 @@ always@(operation,operand1,operand2) begin
       else begin
         add_fail_cnt = add_fail_cnt+1;
         $display("%0t ADDER_ERROR",$time);
-        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b", 
+        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b",
         $time, operation,operand1,operand2,result,expected_result);
         pend_txn_cnt = pend_txn_cnt-1;
-      end  
-    end   
+      end
+    end
     else begin
       expected_result = operand1-operand2;
       if(result == expected_result) begin
         sub_pass_cnt  = sub_pass_cnt+1;
         pend_txn_cnt  = pend_txn_cnt-1;
       end
-      else begin 
+      else begin
         sub_fail_cnt = sub_fail_cnt+1;
         $display("%0t SUBTRACTOR_ERROR",$time);
-        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b", 
+        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b",
         $time, operation,operand1,operand2,result,expected_result);
         pend_txn_cnt = pend_txn_cnt-1;
       end
     end
-  end    
+  end
 end
 
 endmodule

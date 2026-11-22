@@ -5,13 +5,13 @@ module dut_20bit_instruction_decoder (
   output reg     W_reg,
 	       Op2_sel,
              operation,
-  
+
   output reg [3:0] W_addr,
                    R_addr1,
                    R_addr2,
-                   
+
   output reg [7:0] Imm_Data,
-             
+
   output reg [1:0] Res_sel
 );
 
@@ -27,6 +27,4 @@ module dut_20bit_instruction_decoder (
     operation = Instruction[17];
    end
 endmodule
-
-
 

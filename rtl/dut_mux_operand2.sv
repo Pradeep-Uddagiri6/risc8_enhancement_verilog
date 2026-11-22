@@ -6,7 +6,7 @@ module dut_mux_operand2(
   input Op2_Sel,
 
   output reg [7:0] Operand2
-); 
+);
   always@(*)
     case(Op2_Sel)
       1'b0:Operand2=Imm_Data;

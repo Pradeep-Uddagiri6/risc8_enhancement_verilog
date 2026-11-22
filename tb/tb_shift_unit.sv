@@ -1,12 +1,12 @@
 
 /*test bench shift unit*/
 module tb_shift_unit;
-/*declare input to stimulus as reg*/  
+/*declare input to stimulus as reg*/
   reg Operation;
-  
+
   reg[7:0] Operand1,
 	   Operand2;
-/*declare dut output as net type*/	   
+/*declare dut output as net type*/
   wire[7:0] Result;
 /*for loop iterator variable*/
   integer i,
@@ -20,10 +20,10 @@ module tb_shift_unit;
 	  checked_txn_cnt =0;
 /*temporary variables*/
   reg [7:0] exp_result;
- 
+
 /*------------dut shift_unit instantiation---------------*/
   dut_shift_unit su1 (Operation,Operand1,Operand2,Result);
-  
+
   initial begin
     Operation = 1'b1;
     for(i=0;i<65535;i++) begin
@@ -49,11 +49,7 @@ module tb_shift_unit;
 	    $display("-------------------------");
 	    $display("%0t pa [Right_Shift Error]",$time );
 	    $display(
-	       "%0t ps Operation  = %0b
-	               Operand1   = %0b
-	               Operand2   = %0b
-		       result     = %0b
-		       exp_result = %0b",
+	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n		       result     = %0b\n		       exp_result = %0b",
 		$time,
 		Operation,
 		Operand1,
@@ -70,17 +66,13 @@ module tb_shift_unit;
             shift_left_pass_cnt = shift_left_pass_cnt+1;
 	  end
 	  else begin
-            #0;		  
+            #0;
 	    checked_txn_cnt     = checked_txn_cnt+1;
 	    shift_left_fail_cnt = shift_left_fail_cnt+1;
 	    $display("-------------------------");
 	    $display("%0t pa [Shift Left Error]",$time );
 	    $display(
-	       "%0t ps Operation  = %0b
-	               Operand1   = %0b
-	               Operand2   = %0b
-	               result     = %0b
-	               exp_result = %0b",
+	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n	               result     = %0b\n	               exp_result = %0b",
 	        $time,
 	        Operation,
 	        Operand1,
@@ -99,7 +91,7 @@ module tb_shift_unit;
   	Operation=1;
       end
       #1;
-    end 
+    end
     $display("-------------------------------------------");
     $display("%0t ps shift_right_pass_cnt=%0d",$time,shift_right_pass_cnt);
     $display("%0t ps shift_right_fail_cnt=%0d",$time,shift_right_fail_cnt);

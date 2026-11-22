@@ -30,7 +30,6 @@ integer i,
     Operand2
   );
 
-
  /*stimulus generator*/
 
  initial begin
@@ -41,20 +40,16 @@ integer i,
      if(Op2_Sel==1'b1)begin
        expected_operand2 = R_data2;
      end
-     else begin 
+     else begin
        expected_operand2 = Imm_Data;
      end
-     for(j=0;j<2;j++) begin 
+     for(j=0;j<2;j++) begin
        if(Op2_Sel == 1'b0) begin
          #0;
          if(expected_operand2 !== Operand2)begin
             imm_data_fail_cnt = imm_data_fail_cnt+1;
             $display("%0t ps [Mux Sel Error]",$time);
-            $display("
-             %0t Op2_Sel       = %0d 
-                 operand2          = %0d
-                 Imm_Data          = %0d
-                 expected_operand2 = %0d", 
+            $display("\n             %0t Op2_Sel       = %0d\n                 operand2          = %0d\n                 Imm_Data          = %0d\n                 expected_operand2 = %0d",
                  $time,
                  Op2_Sel,
                  Operand2,
@@ -65,17 +60,14 @@ integer i,
            else begin
              imm_data_pass_cnt = imm_data_pass_cnt+1;
            end
-         end  
+         end
        else begin
-         #0;	       
+         #0;
          if(expected_operand2 !== Operand2) begin
            rdata2_fail_cnt = rdata2_fail_cnt+1;
            $display("%0t ps [Mux Sel Error]",$time);
            $display(
-              "%0t Op2_Sel      = %0d 
-                   R_data2           = %0d
-                   operand2          = %0d
-                   expected_operand2 = %0d", 
+              "%0t Op2_Sel      = %0d\n                   R_data2           = %0d\n                   operand2          = %0d\n                   expected_operand2 = %0d",
                    $time,
         	   Op2_Sel,
         	   R_data2,
@@ -84,8 +76,8 @@ integer i,
              );
          end
          else begin
-           rdata2_pass_cnt = rdata2_pass_cnt +1; 
-         end 
+           rdata2_pass_cnt = rdata2_pass_cnt +1;
+         end
        end
        #1;
      end
@@ -95,9 +87,9 @@ integer i,
      end
      else begin
        Op2_Sel=1'b0;
-     end  
+     end
    end
-    
+
     $display("--------------------------------------------------");
     $display("%0t imm_data_pass_cnt=%0d",$time,imm_data_pass_cnt);
     $display("%0t imm_data_fail_cnt=%0d",$time,imm_data_fail_cnt);
@@ -113,5 +105,5 @@ integer i,
 
     $display("--------------------------------------------------");
     $finish();
-  end 
+  end
 endmodule
