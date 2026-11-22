@@ -7,20 +7,16 @@ Tested versions: **Icarus Verilog 12.0**, **Verilator 5.020**, Python 3. Verilat
 |---|---|---|---|
 | `top` (back-to-back pipeline, 200k+ instrs, predictor, reset injection) | PASS | PASS (identical counts) | PASS expected |
 | `regbank` | PASS | PASS | PASS expected |
-| `arithmetic`, `logic`, `shift`, `mux_op2`, `decoder`, `execution` | PASS | **skipped** (TB-13) | PASS expected |
+| `arithmetic`, `logic`, `shift`, `mux_op2`, `decoder`, `execution` | PASS | PASS | PASS expected |
 | RTL lint (`lint`) | - | 15 warnings (locked, goal 0) | - |
 
-Why six unit TBs are skipped on Verilator (finding TB-13): they were written with `#0` zero-delay ordering (`always @(inputs) #0 check`).
-That is legal and works on event-driven simulators (Icarus, ModelSim, VCS, Xcelium) but races on Verilator: `arithmetic` and `decoder`
-show 0 DUT mismatches but report FAILED because the last vector is not checked, `mux_op2` shows race mismatches, and `logic`, `shift`,
-`execution` crash. They are not DUT failures. The fix (clock-based checking, roadmap item P3-13) is part of the planned testbench modernisation.
-The top TB and the register-bank TB are written without that dependence and run on all three tools.
+Since v0.5 all eight TBs are clock-based and run on Verilator (the old `#0`-ordered unit TBs, finding TB-13, were rewritten).
 
 ## Commands (from the repo root)
 ```
 bash run.sh regress     # Icarus, all 8 TBs, baseline lock          (make regress)
 bash run.sh strict      # Icarus, every TB must PASS                (make strict)
-bash run.sh vl          # Verilator: regbank + top, 6 skipped       (make vl)
+bash run.sh vl          # Verilator: all 8 TBs                      (make vl)
 bash run.sh vl --seed 7 # other random stream (also works for regress/top)
 bash run.sh lint        # Verilator lint ratchet                    (make lint)
 bash run.sh seeds       # top TB over 5 seeds on Icarus

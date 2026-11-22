@@ -46,3 +46,14 @@ ignore rules for ModelSim artefacts. No RTL/TB changes. New findings: TB-12 (non
 | Runner | `--sim verilator` (`bash run.sh vl`, `make vl`); legacy unit TBs reported SKIP there | TB-13 |
 | Docs | `docs/OPEN_SOURCE_TOOLS.md` (support matrix, commands, Windows/WSL install) | |
 No RTL change since v0.2.
+
+---
+# Unit testbench rewrite (v0.5-unit-tbs)
+| Area | Change | Finding |
+|---|---|---|
+| Six unit TBs | arithmetic, logic, shift, mux_operand2, decoder, execution rewritten: clock-based (inputs on negedge, check on posedge, no `#0`), **exhaustive** stimulus (2^17 / 2^17 / 2^17 / 2^17 / 2^20 / 2^19), independent spec-style models, `!==`, per-unit coverage counters, `+NVEC=<n>` partial runs | TB-05, TB-06, TB-08, TB-11, TB-13 |
+| Verdicts | `<UNIT>_TEST_PASSED/FAILED`; partial runs print `<UNIT>_PARTIAL_RUN_OK` and can never pass | |
+| Runner | new verdict regexes, all 8 TBs run on Verilator | TB-13 |
+| Mutation checker | `scripts/mutation_check.py` (`run.sh mutate`): 39 bugs injected into a temp copy; 29 unit-level bugs must be caught by the unit TB alone; 39/39 caught on Icarus | |
+| D-02 demo | `+BITWISE` on logic/execution TBs flips the model to bitwise AND/OR and fails against today's RTL (128,370 mismatches) | RTL-04 |
+No RTL change since v0.2. No dedicated mux_4x1 TB: it is covered through the execution TB.

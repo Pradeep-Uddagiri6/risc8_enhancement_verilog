@@ -1,120 +1,92 @@
-/*test bench logic unit*/
+/* tb_logic_unit
+ * Stimulus : EXHAUSTIVE - all 2^17 {operation, operand1, operand2} combinations, one per clock.
+ * Timing   : inputs change on negedge clk, outputs are sampled on the following posedge clk (no #0, no races).
+ * Model    : independent of the RTL expression, built from "is the operand non-zero" flags.
+ *
+ * DECISION D-02 (open): the RTL currently uses the LOGICAL operators && / || (result is only 0 or 1), which
+ * is what this bench checks by default. +BITWISE switches the model to bitwise AND/OR, i.e. what an 8-bit
+ * datapath normally means: with the current RTL that run must FAIL (bug-first evidence for roadmap item
+ * P2-02). The bench also prints on how many vectors the two interpretations differ.
+ * Plusarg  : +NVEC=<n> runs only the first n vectors (PARTIAL_RUN_OK, never TEST_PASSED).
+ */
 module tb_logic_unit;
-/*declare stimulas to dut as reg*/
-  reg Operation;
-  reg [7:0] Operand1,
-            Operand2;
-/*declare wire to capture dut output*/
-  wire [7:0] Result;
-/*for loop iterator variable*/
-  integer i,
-	  j;
-/*score board counter variables*/
-  integer and_pass_cnt    =0,
-	  and_fail_cnt    =0,
-	  or_pass_cnt     =0,
-	  or_fail_cnt     =0,
-	  gen_txn_cnt     =0,
-	  checked_txn_cnt =0;
-/*temporary variables*/
+  localparam TOTAL = 131072;
+
+  reg        clk;
+  reg        operation;
+  reg  [7:0] operand1, operand2;
+  wire [7:0] result;
+
+  dut_logic_unit dut (
+    .Operation (operation),
+    .Operand1  (operand1),
+    .Operand2  (operand2),
+    .Result    (result)
+  );
+
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
+
+  function [7:0] model_logical;            /* operation 0: AND, 1: OR - truth-value semantics */
+    input       op;
+    input [7:0] a, b;
+    reg         ta, tb;
+    begin
+      ta = (a != 8'd0);
+      tb = (b != 8'd0);
+      model_logical = {7'd0, (op ? (ta | tb) : (ta & tb))};
+    end
+  endfunction
+
+  function [7:0] model_bitwise;            /* operation 0: AND, 1: OR - per-bit semantics */
+    input       op;
+    input [7:0] a, b;
+    reg   [7:0] r;
+    integer     k;
+    begin
+      for (k = 0; k < 8; k = k + 1)
+        r[k] = op ? (a[k] | b[k]) : (a[k] & b[k]);
+      model_bitwise = r;
+    end
+  endfunction
+
+  integer n, nvec, checks, errors, n_differ, n_and, n_or;
+  reg       bitwise;
   reg [7:0] exp_result;
-/*dut logic unit instantiation*/
-dut_logic_unit lu1(
-  Operation,
-  Operand1,
-  Operand2,
-  Result
-);
 
   initial begin
-    Operation = 1'b1;
-    for(i=0;i<65536;i++) begin
-      {Operand2,Operand1}=i[15:0];
-      gen_txn_cnt = gen_txn_cnt+1;
-      if(Operation==0) begin
-	exp_result = Operand1 && Operand2;
-      end
-      else begin
-	exp_result = Operand1 || Operand2;
-      end
-      for(j=0;j<2;j++)begin
-        if (Operation==0) begin
-          #0;
-	  if(exp_result==Result) begin
-	    and_pass_cnt    = and_pass_cnt+1;
-	    checked_txn_cnt = checked_txn_cnt+1;
-	  end
-	  else begin
-	    #0;
-	    and_fail_cnt = and_fail_cnt+1;
-	    checked_txn_cnt = checked_txn_cnt+1;
-	    $display("-------------------------");
-	    $display("%0t pa [AND Error]",$time );
-	    $display(
-	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n		       result     = %0b\n		       exp_result = %0b",
-		$time,
-		Operation,
-		Operand1,
-		Operand2,
-		Result,
-		exp_result
-            );
-	  end
-        end
-	else begin
-          #0;
-	  if(exp_result==Result) begin
-            or_pass_cnt = or_pass_cnt+1;
-	    checked_txn_cnt = checked_txn_cnt+1;
-	  end
-	  else begin
-            #0;
-	    or_fail_cnt = or_fail_cnt+1;
-	    checked_txn_cnt = checked_txn_cnt+1;
-	    $display("-------------------------");
-	    $display("%0t pa [OR Error]",$time );
-	    $display(
-	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n	               result     = %0b\n	               exp_result = %0b",
-	        $time,
-	        Operation,
-	        Operand1,
-	        Operand2,
-	        Result,
-	        exp_result
-            );
-	  end
-        end
-	#1;
-      end
-      if(i%2==0)begin
-	Operation=0;
-      end
-      else begin
-  	Operation=1;
-      end
-      #1;
+    checks = 0; errors = 0; nvec = TOTAL; n_differ = 0; n_and = 0; n_or = 0;
+    bitwise = $test$plusargs("BITWISE");
+    if ($value$plusargs("NVEC=%d", nvec)) begin
+      if (nvec > TOTAL) nvec = TOTAL;
+      if (nvec < 1)     nvec = 1;
     end
-    $display("-------------------------------------------");
-    $display("%0t ps and_pass_cnt=%0d",$time,and_pass_cnt);
-    $display("%0t ps and_fail_cnt=%0d",$time,and_fail_cnt);
-    $display("%0t ps or_pass_cnt=%0d",$time,or_pass_cnt);
-    $display("%0t ps or_fail_cnt=%0d",$time,or_fail_cnt);
+    $display("logic model: %0s", bitwise ? "BITWISE (&, |)  [+BITWISE]" : "LOGICAL (&&, ||)  [matches current RTL, D-02 open]");
 
-    if(and_fail_cnt+or_fail_cnt==0)begin
-      $display("%0t ps Logic Unit Tests passed",$time);
+    for (n = 0; n < nvec; n = n + 1) begin
+      @(negedge clk);
+      {operation, operand1, operand2} = n[16:0];
+      @(posedge clk);
+      exp_result = bitwise ? model_bitwise(operation, operand1, operand2)
+                           : model_logical(operation, operand1, operand2);
+      checks = checks + 1;
+      if (result !== exp_result) begin
+        errors = errors + 1;
+        if (errors <= 10)
+          $display("[LOGIC ERROR] vec=%0d op=%0b a=%0h b=%0h dut=%0h expected=%0h",
+                   n, operation, operand1, operand2, result, exp_result);
+      end
+      if (model_logical(operation, operand1, operand2) !== model_bitwise(operation, operand1, operand2)) n_differ = n_differ + 1;
+      if (operation) n_or = n_or + 1; else n_and = n_and + 1;
     end
-    else begin
-      $display("%0t ps Logic Unit Tests failed",$time);
-    end
-    if(gen_txn_cnt*2 == checked_txn_cnt)begin
-      $display("%0t ps All %0d transactions checked",$time,checked_txn_cnt);
-    end
-    else begin
-      $display("%0t ps pend_txn_cnt=%0d",$time,gen_txn_cnt-checked_txn_cnt);
-    end
-    $display("-------------------------------------------");
-    $display("%0t ps Simulation Finished",$time);
-    $display("-------------------------------------------");
-    $finish();
+
+    $display("----------------------------------------------------------------------");
+    $display("logic unit: checked %0d of %0d vectors, errors = %0d", checks, TOTAL, errors);
+    $display("coverage: and=%0d or=%0d ; D-02 info: logical and bitwise semantics differ on %0d of %0d vectors", n_and, n_or, n_differ, checks);
+    if (errors == 0 && checks == TOTAL) $display("LOGIC_UNIT_TEST_PASSED");
+    else if (errors == 0)               $display("LOGIC_UNIT_PARTIAL_RUN_OK (%0d of %0d vectors, not a full verification)", checks, TOTAL);
+    else                                $display("LOGIC_UNIT_TEST_FAILED");
+    $display("----------------------------------------------------------------------");
+    $finish;
   end
 endmodule

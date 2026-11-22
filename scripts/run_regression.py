@@ -10,8 +10,7 @@ compares it with the *expected* verdict recorded in TESTS (the "baseline lock").
   --sim icarus   (default) iverilog + vvp
   --sim modelsim vlib/vlog/vsim from PATH, or from the directory in env MSIM_BIN.
                  Optional env MSIM_VOPTARGS=+acc adds -voptargs=+acc to vsim.
-  --sim verilator  verilator --binary --timing (Verilator 5.x). Runs only the tests in VL_OK; the legacy
-                 event-driven unit TBs are reported as SKIP (finding TB-13), they are not failures.
+  --sim verilator  verilator --binary --timing (Verilator 5.x). Runs every test listed in VL_OK (all 8).
 
 Usage: python3 scripts/run_regression.py [--sim icarus|modelsim|verilator] [--strict] [--report] [--seed N] [unit|top|name ...]
 """
@@ -29,26 +28,26 @@ ALL_RTL = ["rtl/dut_arithmetic_unit.sv", "rtl/dut_logic_unit.sv", "rtl/dut_shift
 # name, tb top, tb file, rtl files, pass regex, fail regex, expected baseline verdict, note
 TESTS = [
  ("arithmetic", "tb_arithmetic_unit", "tb/tb_arithmetic_unit.sv", ["rtl/dut_arithmetic_unit.sv"],
-  r"ARITHMETIC_UNIT_TEST_PASSED", r"ARITHMETIC_UNIT_TEST_FAILED", "PASS", "clean"),
+  r"ARITHMETIC_UNIT_TEST_PASSED", r"ARITHMETIC_UNIT_TEST_FAILED", "PASS", "exhaustive 2^17, clock-based"),
  ("logic", "tb_logic_unit", "tb/tb_logic_unit.sv", ["rtl/dut_logic_unit.sv"],
-  r"Logic Unit Tests passed", r"Logic Unit Tests failed", "PASS", "RTL-04/D-02 open: model copies && / ||"),
+  r"LOGIC_UNIT_TEST_PASSED", r"LOGIC_UNIT_TEST_FAILED", "PASS", "exhaustive 2^17; D-02 open: logical &&/|| modelled (+BITWISE fails)"),
  ("shift", "tb_shift_unit", "tb/tb_shift_unit.sv", ["rtl/dut_shift_unit.sv"],
-  r"Logic Unit Tests passed", r"Logic Unit Tests failed", "PASS", "label typo; skips 2 vectors (TB-11)"),
+  r"SHIFT_UNIT_TEST_PASSED", r"SHIFT_UNIT_TEST_FAILED", "PASS", "exhaustive 2^17, bit-serial model"),
  ("mux_op2", "tb_mux_operand2", "tb/tb_mux_operand2.sv", ["rtl/dut_mux_operand2.sv"],
-  r"Mux_Op2_sel Test Passed", r"Mux_Op2_sel Test Failed", "PASS", "skips last vector (TB-11)"),
+  r"MUX_OPERAND2_TEST_PASSED", r"MUX_OPERAND2_TEST_FAILED", "PASS", "exhaustive 2^17"),
  ("decoder", "tb_20bit_instruction_decoder", "tb/tb_20bit_instruction_decoder.sv",
   ["rtl/dut_20bit_instruction_decoder.sv"],
-  r"INSTRUCTION_DECODER_TEST_PASSED", r"INSTRUCTION_DECODER_TEST_FAILED", "PASS", "RTL-01 fixed (W_reg=1)"),
+  r"INSTRUCTION_DECODER_TEST_PASSED", r"INSTRUCTION_DECODER_TEST_FAILED", "PASS", "exhaustive 2^20; W_reg=1 (D-01)"),
  ("regbank", "tb_register_bank", "tb/tb_register_bank.sv", ["rtl/dut_register_bank.sv"],
   r"REGISTER_BANK_TEST_PASSED", r"REGISTER_BANK_TEST_FAILED", "PASS", "RTL-02/03 fixed: clocked RF, sync reset"),
  ("execution", "tb_execution_unit", "tb/tb_execution_unit.sv", ALL_RTL,
-  r"\[execution Unit Test Pass\]", r"\[execution Unit Test Fail\]", "PASS", "vacuous pass (TB-06)"),
+  r"EXECUTION_UNIT_TEST_PASSED", r"EXECUTION_UNIT_TEST_FAILED", "PASS", "exhaustive 2^19 (ALU + result mux)"),
  ("top", "tb_top_risc8_pipelined", "tb/tb_top_risc8_pipelined.sv", ALL_RTL,
   r"TB_TOP_PASSED", r"TB_TOP_FAILED", "PASS", "back-to-back, predictor + regfile + ISA checks"),
 ]
 
-# testbenches that are written without zero-delay (#0) race dependence and therefore run on Verilator too
-VL_OK = {"regbank", "top"}
+# testbenches that run on Verilator (all of them; kept as a set so a future TB can be excluded explicitly)
+VL_OK = {t[0] for t in TESTS}        # since v0.5 every testbench is race-free and runs on Verilator (TB-13 fixed)
 
 
 def run(cmd, cwd, log):

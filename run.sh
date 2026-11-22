@@ -29,6 +29,7 @@ targets:
   unit | top    unit TBs only | top-level TB only             (needs iverilog)
   seeds         top TB over 5 random seeds                    (needs iverilog)
   vl            regbank + top TB simulated on Verilator       (needs verilator 5.x)
+  mutate        inject 39 known bugs into a temp copy, confirm each is caught  (add --sim verilator)
   lint          Verilator lint ratchet                        (needs verilator, optional)
   all           regress + lint (lint skipped if verilator is missing)
   report        regenerate results/baseline_results.md
@@ -54,6 +55,7 @@ case "$cmd" in
                   [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
                 done ;;
   vl)           $R --sim verilator "$@" ;;
+  mutate)       python3 scripts/mutation_check.py "$@" ;;
   lint)         bash scripts/lint.sh "$@" ;;
   all)          $R "$@" || exit 1
                 if command -v verilator >/dev/null 2>&1; then bash scripts/lint.sh; else echo "verilator not installed - lint skipped"; fi ;;

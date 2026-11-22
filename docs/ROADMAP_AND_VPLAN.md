@@ -31,7 +31,7 @@
 | tb_mux_operand2 | ❌ | same | |
 | tb_20bit_instruction_decoder | ❌ | same | also expects `W_reg=1`, DUT drives 0 (by inspection) |
 | tb_register_bank | ❌ | same + `$dispaly` typo, trailing comma in `$display`, scoreboard prints appear outside the `initial` block (by inspection) | |
-| tb_execution_unit | ✅ | "PASS" (100 vectors) | **vacuous** – see TB-06 |
+| tb_execution_unit | ✅ | "PASS" (100 vectors) | **vacuous** – see TB-06 (rewritten in v0.5, exhaustive) |
 | tb_top_risc8_pipelined | ✅ (after renaming arithmetic module) | **FAIL** – 18,550 shift mismatches | real DUT bug RTL-05; and see TB-01 |
 
 Experiment results worth remembering:
@@ -110,8 +110,9 @@ Positive notes: write-back alignment (`write_reg_q_q_q`, `waddr_q_q_q`, `result_
 | TB-02 one instr at a time | **fixed** | 1 instr/clock, RAW dist 1/2/3 counted |
 | TB-03 drive race / backdoor | **fixed** | negedge drive, no backdoor writes |
 | TB-04 res_sel=11 unchecked | **fixed** | |
-| TB-05 ref models copy RTL | **partial**: top TB model is spec-based and cross-checked by a sequential ISA model; logic semantics still mirror RTL (D-02) | |
-| TB-06, TB-08, TB-09, TB-10, TB-11 | open | |
+| TB-05 ref models copy RTL | **fixed in v0.5** (independent models in every TB); logic semantics still follow D-02 | |
+| TB-05, TB-06, TB-08, TB-11, TB-13 | **fixed in v0.5** (six unit TBs rewritten, exhaustive, clock-based, Verilator-clean; 39/39 mutations caught) | v0.5 |
+| TB-09, TB-10 | open | |
 
 Mutation campaign (16 RTL mutations: reset, write-back alignment, enables, muxes, shift/logic/arith, forwarding): **16/16 caught**.
 
@@ -120,7 +121,7 @@ Mutation campaign (16 RTL mutations: reset, write-back alignment, enables, muxes
 | ID | Question | Options | Decision |
 |---|---|---|---|
 | D-01 | How does an instruction request a register write? | (a) every instruction writes back except `res_sel=11` (treated as NOP) · (b) steal a bit / widen to 21-bit · (c) separate opcode field | ☑ **default taken 2026-11-21: `W_reg=1` for every instruction (res_sel=11 writes 0, no true NOP yet).** Revisit with P4-03 |
-| D-02 | Logic unit semantics | bitwise `&`,`\|` (recommended for an 8-bit datapath) vs keep logical `&&`,`\|\|` | ☐ **OPEN – RTL and all reference models still use `&&`/`\|\|`** (mutation M15 proves a change is detected, so flipping it is a 3-line edit) |
+| D-02 | Logic unit semantics | bitwise `&`,`\|` (recommended for an 8-bit datapath) vs keep logical `&&`,`\|\|` | ☐ **OPEN – RTL and all reference models still use `&&`/`\|\|`; when decided flip the model in tb_logic_unit, tb_execution_unit and the top TB (`+BITWISE` on the first two already shows the failure)** (mutation M15 proves a change is detected, so flipping it is a 3-line edit) |
 | D-03 | RAW hazard policy | document "insert 2 NOPs" · stall/interlock · forwarding network | ◐ **documented for now**: no forwarding, dependent instruction must be ≥3 issues after the writer (distance 1,2 read the OLD value). Locked by a directed test; P4-01 will change it |
 | D-04 | Result width / flags | keep 10-bit `out` + 8-bit writeback (truncate) · add C/Z/N/V flags register | ☐ |
 | D-05 | Shift semantics | keep (value=operand2, amount=operand1[2:0], logical) · swap operands · add arithmetic shift/rotate | ☐ |
@@ -209,9 +210,9 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | ID | Task | Closes | Status |
 |---|---|---|---|
 | P3-01 | Make every unit TB compile on ≥2 simulators (string literals, typos, begin/end) | TB-07 | ◐ Icarus clean; top TB also builds/runs on Verilator (weak stimulus, TB-12); ModelSim pending first run (P0-07) |
-| P3-02 | Replace copied ref models with spec-based models in one shared package/file | TB-05 | ☐ |
-| P3-03 | Directed corner-case tests per unit | TB-09 | ☐ |
-| P3-04 | Fix `tb_execution_unit`: correct res_sel map, 10k+ vectors, `!==`, clock-based check | TB-06, TB-08 | ☐ |
+| P3-02 | Replace copied ref models with spec-based models in one shared package/file | TB-05 | ✅ v0.5 |
+| P3-03 | Directed corner-case tests per unit | TB-09 | ◐ exhaustive stimulus covers all corners; named directed tests not needed for combinational units |
+| P3-04 | Fix `tb_execution_unit`: correct res_sel map, 10k+ vectors, `!==`, clock-based check | TB-06, TB-08 | ✅ v0.5 |
 | P3-05 | Top TB: reset via port, no backdoor, drive on negedge/NBA, model write-back so operands are non-trivial | TB-01, TB-03 | ☑ (read-only hierarchical peeks into `rb1.RB` for checking; no backdoor writes) |
 | P3-06 | Top TB: back-to-back instruction streams with predictor queue (pipeline-aware scoreboard) | TB-02 | ☑ 1 instr/clock, EX/write-back/regfile checked every cycle, ISA-model cross-check, reset injection |
 | P3-07 | Check `res_sel=11` and illegal inputs | TB-04 | ◐ res_sel=11 checked (directed + random); X/illegal-input checks pending |
@@ -220,7 +221,7 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | P3-10 | Regression runner: N seeds, summary table, non-zero exit on failure | TB-09 | ☐ |
 | P3-11 | Code coverage flow + first coverage report committed to `results/` | TB-09 | ☐ |
 | P3-12 | Self-contained PRNG in top TB (identical stimulus on every simulator) | TB-12 | ☑ |
-| P3-13 | Rewrite the 6 legacy unit TBs clock-based (no `#0`), spec-based models, directed corners, all vectors checked; then enable them on Verilator | TB-13, TB-05, TB-06, TB-08, TB-11 | ☐ |
+| P3-13 | Rewrite the 6 legacy unit TBs clock-based (no `#0`), spec-based models, directed corners, all vectors checked; then enable them on Verilator | TB-13, TB-05, TB-06, TB-08, TB-11 | ✅ v0.5 |
 
 ### Phase 4 – Incremental architecture features (each = spec update → RTL → tests → coverage)
 | ID | Feature | Depends | Status |
@@ -270,3 +271,4 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | 2026-11-22 | ModelSim/Questa flow (do-files, `make msim`, runner `--sim modelsim`, docs/MODELSIM.md); Verilator second-tool run exposed TB-12; git variants packaged | P0-07 (written, unverified in ModelSim) | Run `make msim` in ModelSim and send output; push variants; decide D-02/D-05 |
 | 2026-11-22 (2) | User hit `make: command not found` (Windows/Git Bash): added `run.sh` make-free launcher; runner/lint now print clear messages when iverilog/verilator are missing (lint used to report a false OK without verilator) | P0-04 hardened | Run `bash run.sh msim` and send output |
 | 2026-11-22 (3) | ModelSim GUI flow confirmed working by user. Verilator study: 5/7 legacy unit TBs not Verilator-compatible (TB-13); top TB made simulator-independent (xorshift32, TB-12 fixed, Icarus == Verilator bit-for-bit); `--sim verilator` / `run.sh vl`; 16/16 mutations re-caught on Icarus, 3 injected bugs caught on Verilator | TB-12, P3-12, P0-08 | Rewrite unit TBs (P3-13) or decide D-02/D-05 and write the spec (P1) |
+| 2026-11-22 (4) | Six unit TBs rewritten (exhaustive, clock-based, independent models); all 8 TBs PASS on Icarus and Verilator with identical output; `scripts/mutation_check.py` 39/39 caught (29 by unit TBs alone); `+BITWISE` demo of D-02 | TB-05/06/08/11/13, P3-02/03/04/13 | Decide D-02/D-05, write spec (P1), add coverage/SVA |

@@ -1,118 +1,82 @@
-
-/*test bench shift unit*/
+/* tb_shift_unit
+ * Stimulus : EXHAUSTIVE - all 2^17 {operation, operand1, operand2} combinations, one per clock.
+ *            (operand1 is driven over all 256 values although only operand1[2:0] is the shift amount,
+ *            so "amount bits above [2:0] are ignored" is verified too.)
+ * Timing   : inputs change on negedge clk, outputs are sampled on the following posedge clk (no #0, no races).
+ * Model    : independent of the RTL expression: shifts operand2 ONE BIT AT A TIME, operand1[2:0] times,
+ *            logical (zero fill), 8-bit result.  operation 0 = shift right, 1 = shift left.   (decision D-05)
+ * Plusarg  : +NVEC=<n> runs only the first n vectors (PARTIAL_RUN_OK, never TEST_PASSED).
+ */
 module tb_shift_unit;
-/*declare input to stimulus as reg*/
-  reg Operation;
+  localparam TOTAL = 131072;
 
-  reg[7:0] Operand1,
-	   Operand2;
-/*declare dut output as net type*/
-  wire[7:0] Result;
-/*for loop iterator variable*/
-  integer i,
-	  j;
-/*score board counter variables*/
-  integer shift_right_pass_cnt = 0,
-	  shift_right_fail_cnt = 0,
-	  shift_left_pass_cnt  = 0,
-	  shift_left_fail_cnt  = 0,
-	  gen_txn_cnt     =0,
-	  checked_txn_cnt =0;
-/*temporary variables*/
+  reg        clk;
+  reg        operation;
+  reg  [7:0] operand1, operand2;
+  wire [7:0] result;
+
+  dut_shift_unit dut (
+    .Operation (operation),
+    .Operand1  (operand1),
+    .Operand2  (operand2),
+    .Result    (result)
+  );
+
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
+
+  function [7:0] model;
+    input       op;
+    input [7:0] amount_src, value;
+    reg   [7:0] r;
+    integer     k, amount;
+    begin
+      r      = value;
+      amount = amount_src[2:0];
+      for (k = 0; k < amount; k = k + 1)
+        r = op ? {r[6:0], 1'b0} : {1'b0, r[7:1]};
+      model = r;
+    end
+  endfunction
+
+  integer n, nvec, checks, errors, i;
+  integer hits_r [0:7];
+  integer hits_l [0:7];
   reg [7:0] exp_result;
 
-/*------------dut shift_unit instantiation---------------*/
-  dut_shift_unit su1 (Operation,Operand1,Operand2,Result);
-
   initial begin
-    Operation = 1'b1;
-    for(i=0;i<65535;i++) begin
-      {Operand2,Operand1}=i[15:0];
-      gen_txn_cnt = gen_txn_cnt+1;
-      if(Operation==0) begin
-	exp_result = Operand2 >> Operand1[2:0];
-      end
-      else begin
-	exp_result = Operand2 << Operand1[2:0];
-      end
-      for(j=0;j<2;j++)begin
-        if (Operation==0) begin
-          #0;
-	  if(exp_result==Result) begin
-	    checked_txn_cnt      = checked_txn_cnt+1;
-	    shift_right_pass_cnt = shift_right_pass_cnt+1;
-	  end
-	  else begin
-	    #0;
-	    checked_txn_cnt      = checked_txn_cnt+1;
-	    shift_right_fail_cnt = shift_right_fail_cnt+1;
-	    $display("-------------------------");
-	    $display("%0t pa [Right_Shift Error]",$time );
-	    $display(
-	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n		       result     = %0b\n		       exp_result = %0b",
-		$time,
-		Operation,
-		Operand1,
-		Operand2,
-		Result,
-		exp_result
-            );
-	  end
-        end
-	else begin
-          #0;
-	  if(exp_result==Result) begin
-	    checked_txn_cnt     = checked_txn_cnt+1;
-            shift_left_pass_cnt = shift_left_pass_cnt+1;
-	  end
-	  else begin
-            #0;
-	    checked_txn_cnt     = checked_txn_cnt+1;
-	    shift_left_fail_cnt = shift_left_fail_cnt+1;
-	    $display("-------------------------");
-	    $display("%0t pa [Shift Left Error]",$time );
-	    $display(
-	       "%0t ps Operation  = %0b\n	               Operand1   = %0b\n	               Operand2   = %0b\n	               result     = %0b\n	               exp_result = %0b",
-	        $time,
-	        Operation,
-	        Operand1,
-	        Operand2,
-	        Result,
-	        exp_result
-            );
-	  end
-        end
-	#1;
-      end
-      if(i%2==0)begin
-	Operation=0;
-      end
-      else begin
-  	Operation=1;
-      end
-      #1;
+    checks = 0; errors = 0; nvec = TOTAL;
+    for (i = 0; i < 8; i = i + 1) begin hits_r[i] = 0; hits_l[i] = 0; end
+    if ($value$plusargs("NVEC=%d", nvec)) begin
+      if (nvec > TOTAL) nvec = TOTAL;
+      if (nvec < 1)     nvec = 1;
     end
-    $display("-------------------------------------------");
-    $display("%0t ps shift_right_pass_cnt=%0d",$time,shift_right_pass_cnt);
-    $display("%0t ps shift_right_fail_cnt=%0d",$time,shift_right_fail_cnt);
-    $display("%0t ps shift_left_pass_cnt=%0d",$time,shift_left_pass_cnt);
-    $display("%0t ps shift_left_fail_cnt=%0d",$time,shift_left_fail_cnt);
 
-    if(shift_right_fail_cnt+shift_left_fail_cnt==0)begin
-      $display("%0t ps Logic Unit Tests passed",$time);
+    for (n = 0; n < nvec; n = n + 1) begin
+      @(negedge clk);
+      {operation, operand1, operand2} = n[16:0];
+      @(posedge clk);
+      exp_result = model(operation, operand1, operand2);
+      checks = checks + 1;
+      if (result !== exp_result) begin
+        errors = errors + 1;
+        if (errors <= 10)
+          $display("[SHIFT ERROR] vec=%0d op=%0b amount_src=%0h value=%0h dut=%0h expected=%0h",
+                   n, operation, operand1, operand2, result, exp_result);
+      end
+      if (operation) hits_l[operand1[2:0]] = hits_l[operand1[2:0]] + 1;
+      else           hits_r[operand1[2:0]] = hits_r[operand1[2:0]] + 1;
     end
-    else begin
-      $display("%0t ps Logic Unit Tests failed",$time);
-    end
-    if(gen_txn_cnt*2 == checked_txn_cnt)begin
-      $display("%0t ps All %0d transactions checked",$time,checked_txn_cnt);
-    end
-    else begin
-      $display("%0t ps pend_txn_cnt=%0d",$time,gen_txn_cnt-checked_txn_cnt);
-    end
-    $display("-------------------------------------------");
-    $display("%0t ps Simulation Finished",$time);
-    $display("-------------------------------------------");
-    $finish();
+
+    $display("----------------------------------------------------------------------");
+    $display("shift unit: checked %0d of %0d vectors, errors = %0d", checks, TOTAL, errors);
+    $display("coverage (vectors per amount 0..7): right = %0d %0d %0d %0d %0d %0d %0d %0d   left = %0d %0d %0d %0d %0d %0d %0d %0d",
+             hits_r[0], hits_r[1], hits_r[2], hits_r[3], hits_r[4], hits_r[5], hits_r[6], hits_r[7],
+             hits_l[0], hits_l[1], hits_l[2], hits_l[3], hits_l[4], hits_l[5], hits_l[6], hits_l[7]);
+    if (errors == 0 && checks == TOTAL) $display("SHIFT_UNIT_TEST_PASSED");
+    else if (errors == 0)               $display("SHIFT_UNIT_PARTIAL_RUN_OK (%0d of %0d vectors, not a full verification)", checks, TOTAL);
+    else                                $display("SHIFT_UNIT_TEST_FAILED");
+    $display("----------------------------------------------------------------------");
+    $finish;
   end
 endmodule

@@ -22,7 +22,8 @@ make seeds      # top-level TB over 5 random seeds
 make lint       # fails if Verilator warnings exceed the recorded 15
 make report     # regenerate results/baseline_results.md
 make msim       # same regression in ModelSim/Questa
-make vl         # regbank + top TB on Verilator (6 legacy unit TBs skipped, TB-13)
+make vl         # all 8 TBs on Verilator
+make mutate     # 39 injected bugs, every one must be caught
 ```
 `make` exits 0 when every test matches its **locked baseline verdict** (all 8 are PASS now).
 
@@ -31,7 +32,7 @@ make vl         # regbank + top TB on Verilator (6 legacy unit TBs skipped, TB-1
 `bash run.sh msim` (ModelSim) or `bash run.sh regress` (Icarus). Or call `python scripts/run_regression.py [--sim modelsim]` directly.
 
 ## Icarus / Verilator
-`bash run.sh regress` (Icarus, all 8 TBs) and `bash run.sh vl` (Verilator: register bank + the full top TB; identical results to Icarus).
+`bash run.sh regress` (Icarus, all 8 TBs) and `bash run.sh vl` (Verilator: all 8 TBs; identical results to Icarus).
 Install notes for Windows/WSL, support matrix and why six unit TBs are skipped on Verilator: [docs/OPEN_SOURCE_TOOLS.md](docs/OPEN_SOURCE_TOOLS.md).
 
 ## ModelSim / Questa

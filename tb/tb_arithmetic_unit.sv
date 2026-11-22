@@ -1,110 +1,83 @@
+/* tb_arithmetic_unit
+ * Stimulus : EXHAUSTIVE - all 2^17 {operation, operand1, operand2} combinations, one per clock.
+ * Timing   : inputs change on negedge clk, outputs are sampled on the following posedge clk. The DUT is
+ *            combinational, so nothing can race: no #0, no event-triggered checker, all vectors are checked.
+ * Model    : spec "result = operand1 +/- operand2 as a 10-bit value", written independently of the RTL
+ *            expression (subtraction via the two's-complement identity a + ~b + 1).
+ * Plusarg  : +NVEC=<n> runs only the first n vectors (short waveform runs); such a run is reported as
+ *            PARTIAL_RUN_OK and never as TEST_PASSED.
+ */
 module tb_arithmetic_unit;
-//stimulus variables going to DUT declared as reg type
-  reg      operation;
+  localparam TOTAL = 131072;
 
-  reg [7:0] operand1;
-  reg [7:0] operand2;
-
-//Output driven by DUT declared as wire
+  reg        clk;
+  reg        operation;
+  reg  [7:0] operand1, operand2;
   wire [9:0] result;
 
-  reg [9:0]             expected_result;
-  reg [16:0]   generated_inputs_pattern;
+  dut_arithmetic_unit dut (
+    .operation (operation),
+    .operand1  (operand1),
+    .operand2  (operand2),
+    .result    (result)
+  );
 
-//scoreboard counter variables
-  integer txn_cnt        =0;
-  integer checked_cnt    =0;
-  integer add_pass_cnt   =0;
-  integer add_fail_cnt   =0;
-  integer sub_fail_cnt   =0;
-  integer sub_pass_cnt   =0;
-  integer pend_txn_cnt   =0;
+  initial clk = 1'b0;
+  always #5 clk = ~clk;
 
-//design module instantiation with ordered connections
-dut_arithmetic_unit au1 (operation,operand1,operand2,result);
-
-//random stimulus generator
-initial begin
-  repeat(200000) begin
-    {operation,operand1,operand2}=$random();
-    generated_inputs_pattern= {operation,operand1,operand2};
-    txn_cnt=txn_cnt+1;
-    pend_txn_cnt = pend_txn_cnt+1;
-    #10;
-
-    //$display("----------------------------------------------------------------------");
-  end
-
-//score board prints
-  $display("--------------------------------------------------------------------------------------------------------");
-  $display("%0t GENERATED TXNS      = %0d",$time,txn_cnt);
-  $display("%0t CHECKED TXNS        = %0d",$time, checked_cnt);
-  $display("%0t ADD PASS_COUNT      = %0d",$time,add_pass_cnt);
-  $display("%0t ADD FAIL_COUNT      = %0d",$time,add_fail_cnt);
-  $display("%0t SUB PASS_COUNT      = %0d",$time,sub_pass_cnt);
-  $display("%0t SUB FAIL_COUNT      = %0d",$time,sub_fail_cnt);
-  $display("%0t PENDING_COUNT       = %0d",$time,pend_txn_cnt);
-  $display("--------------------------------------------------------------------------------------------------------");
-
-  if (add_pass_cnt + add_fail_cnt + sub_pass_cnt + sub_fail_cnt + pend_txn_cnt == txn_cnt) begin
-    $display("\nALL_%0d_TXNS_CHECKED",txn_cnt);
-  end
-
-  if (checked_cnt==200000 && add_fail_cnt==0 && sub_fail_cnt==0) begin
-    $display("\nARITHMETIC_UNIT_TEST_PASSED");
-  end
-  else begin
-    $display("\nARITHMETIC_UNIT_TEST_FAILED");
-  end
-
-  $display("----------------------------------------------------------------------------------------------------- \n");
-  $display("[simulation_time_at_finish=%0t] Simulation Completed",$time);
-  $display("----------------------------------------------------------------------------------------------------- \n");
-  $finish;
-end
-
-initial begin
-  //$display("--------------------------------------------------------------------------------------------------------");
-  //$monitor("time=%0d",$time,"\nOperation=%0b\nOperand1=%0b\nOperand2=%0b\nResult=%0b",
-  //operation,operand1,operand2,result);
- end
-
-//self checking scoreboard
-
-always@(operation,operand1,operand2) begin
-  #0;
-  if(pend_txn_cnt>0) begin
-    checked_cnt = checked_cnt +1;
-    if(operation == 1'b0) begin
-      expected_result = operand1+operand2;
-      if(result == expected_result) begin
-        add_pass_cnt = add_pass_cnt+1;
-        pend_txn_cnt = pend_txn_cnt-1;
-      end
-      else begin
-        add_fail_cnt = add_fail_cnt+1;
-        $display("%0t ADDER_ERROR",$time);
-        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b",
-        $time, operation,operand1,operand2,result,expected_result);
-        pend_txn_cnt = pend_txn_cnt-1;
+  function [9:0] model;
+    input       op;
+    input [7:0] a, b;
+    reg   [9:0] a10, b10, nb;
+    begin
+      a10 = {2'b00, a};
+      b10 = {2'b00, b};
+      if (!op) begin
+        model = a10 + b10;                 /* max 0x1FE, fits in 10 bits */
+      end else begin
+        nb    = ~b10;
+        model = a10 + nb + 10'd1;          /* a - b modulo 2^10 */
       end
     end
-    else begin
-      expected_result = operand1-operand2;
-      if(result == expected_result) begin
-        sub_pass_cnt  = sub_pass_cnt+1;
-        pend_txn_cnt  = pend_txn_cnt-1;
-      end
-      else begin
-        sub_fail_cnt = sub_fail_cnt+1;
-        $display("%0t SUBTRACTOR_ERROR",$time);
-        $display("%0t operation=%0b operand1=%0b operand2=%0b result = %0b expected_result=%0b",
-        $time, operation,operand1,operand2,result,expected_result);
-        pend_txn_cnt = pend_txn_cnt-1;
-      end
-    end
-  end
-end
+  endfunction
 
+  integer n, nvec, checks, errors;
+  integer n_add, n_sub, n_carry, n_borrow, n_zero;
+  reg [9:0] exp_result;
+
+  initial begin
+    checks = 0; errors = 0; nvec = TOTAL;
+    n_add = 0; n_sub = 0; n_carry = 0; n_borrow = 0; n_zero = 0;
+    if ($value$plusargs("NVEC=%d", nvec)) begin
+      if (nvec > TOTAL) nvec = TOTAL;
+      if (nvec < 1)     nvec = 1;
+    end
+
+    for (n = 0; n < nvec; n = n + 1) begin
+      @(negedge clk);
+      {operation, operand1, operand2} = n[16:0];
+      @(posedge clk);
+      exp_result = model(operation, operand1, operand2);
+      checks = checks + 1;
+      if (result !== exp_result) begin
+        errors = errors + 1;
+        if (errors <= 10)
+          $display("[ARITH ERROR] vec=%0d op=%0b a=%0h b=%0h dut=%0h expected=%0h",
+                   n, operation, operand1, operand2, result, exp_result);
+      end
+      /* informational coverage */
+      if (!operation) begin n_add = n_add + 1; if ({1'b0, operand1} + {1'b0, operand2} > 9'd255) n_carry = n_carry + 1; end
+      else            begin n_sub = n_sub + 1; if (operand1 < operand2) n_borrow = n_borrow + 1; end
+      if (exp_result == 10'd0) n_zero = n_zero + 1;
+    end
+
+    $display("----------------------------------------------------------------------");
+    $display("arithmetic unit: checked %0d of %0d vectors, errors = %0d", checks, TOTAL, errors);
+    $display("coverage: add=%0d (carry-out=%0d) sub=%0d (borrow=%0d) zero-result=%0d", n_add, n_carry, n_sub, n_borrow, n_zero);
+    if (errors == 0 && checks == TOTAL) $display("ARITHMETIC_UNIT_TEST_PASSED");
+    else if (errors == 0)               $display("ARITHMETIC_UNIT_PARTIAL_RUN_OK (%0d of %0d vectors, not a full verification)", checks, TOTAL);
+    else                                $display("ARITHMETIC_UNIT_TEST_FAILED");
+    $display("----------------------------------------------------------------------");
+    $finish;
+  end
 endmodule
-
