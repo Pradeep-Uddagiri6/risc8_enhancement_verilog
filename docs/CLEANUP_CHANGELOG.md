@@ -32,3 +32,8 @@ See `results/baseline_results.md` and `results/lint_baseline.txt` (25 warnings: 
 | TB top | rewritten: back-to-back, predictor, ISA cross-check, reset injection, hazard-window test, `+SEED`/`+NRAND` | TB-01..04 |
 | TB regbank | rewritten for the clocked interface (reset, exhaustive write sweep, no-write, mid-reset, R0/R15) | |
 | Flow | decoder and top expected verdicts flipped XFAIL -> PASS; `--seed`, `make seeds`; lint baseline 25 -> 15 | |
+
+---
+# ModelSim step (v0.3-modelsim)
+Added `sim/modelsim/*.do`, `--sim modelsim` in `scripts/run_regression.py`, `make msim*` targets, `docs/MODELSIM.md`,
+ignore rules for ModelSim artefacts. No RTL/TB changes. New findings: TB-12 (non-portable `$random(seed)` on Verilator), P0-07.

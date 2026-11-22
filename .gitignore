@@ -10,3 +10,9 @@ transcript
 vsim.wlf
 *.swp
 __pycache__/
+sim/modelsim/work/
+sim/modelsim/modelsim.ini
+sim/modelsim/transcript
+*.wlf
+*.ucdb
+covhtml*/

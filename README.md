@@ -21,8 +21,18 @@ make strict     # every TB must PASS (passes since the stabilization step)
 make seeds      # top-level TB over 5 random seeds
 make lint       # fails if Verilator warnings exceed the recorded 15
 make report     # regenerate results/baseline_results.md
+make msim       # same regression in ModelSim/Questa
 ```
 `make` exits 0 when every test matches its **locked baseline verdict** (all 8 are PASS now).
+
+## No `make`? (Windows / Git Bash)
+`bash run.sh <target>` does the same as `make <target>` and needs only Python 3 (`bash run.sh` lists the targets), e.g.
+`bash run.sh msim` (ModelSim) or `bash run.sh regress` (Icarus). Or call `python scripts/run_regression.py [--sim modelsim]` directly.
+
+## ModelSim / Questa
+`make msim` (or `python scripts/run_regression.py --sim modelsim`) runs the same 8-test regression in ModelSim;
+`make msim-gui` opens the GUI with waves for the top testbench. Details, expected numbers and troubleshooting:
+[docs/MODELSIM.md](docs/MODELSIM.md). (Flow is written but still to be confirmed on a real ModelSim install.)
 
 ## Architecture (stabilized)
 `instruction[19:0]` = `{res_sel[1:0], op, op2_sel, waddr[3:0], raddr1[3:0], imm/raddr2[7:0]}`

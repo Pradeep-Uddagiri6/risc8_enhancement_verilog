@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""RISC8 regression runner (Icarus Verilog).
+"""RISC8 regression runner (Icarus Verilog or ModelSim/Questa).
 
 Runs every unit TB + the top-level TB, derives a PASS/FAIL verdict from each log and
 compares it with the *expected* verdict recorded in TESTS (the "baseline lock").
 
   default  : exit 0 if every actual verdict == expected verdict  -> detects unintended change
-  --strict : expected verdict is PASS for everything             -> real design health (fails today)
+  --strict : expected verdict is PASS for everything
 
-Usage: python3 scripts/run_regression.py [--strict] [--report] [--seed N] [unit|top|name ...]
+  --sim icarus   (default) iverilog + vvp
+  --sim modelsim vlib/vlog/vsim from PATH, or from the directory in env MSIM_BIN.
+                 Optional env MSIM_VOPTARGS=+acc adds -voptargs=+acc to vsim.
+
+Usage: python3 scripts/run_regression.py [--sim icarus|modelsim] [--strict] [--report] [--seed N] [unit|top|name ...]
 """
-import argparse, re, subprocess, sys, time, pathlib
+import argparse, os, re, shutil, subprocess, sys, time, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "sim" / "build"
 LOGS = ROOT / "sim" / "logs"
+MSIM = ROOT / "sim" / "modelsim"
 ALL_RTL = ["rtl/dut_arithmetic_unit.sv", "rtl/dut_logic_unit.sv", "rtl/dut_shift_unit.sv",
            "rtl/dut_mux_4x1.sv", "rtl/dut_execution_unit.sv", "rtl/dut_mux_operand2.sv",
            "rtl/dut_register_bank.sv", "rtl/dut_20bit_instruction_decoder.sv",
@@ -43,39 +48,84 @@ TESTS = [
 
 def run(cmd, cwd, log):
     t = time.time()
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
+    try:
+        p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1800)
+    except FileNotFoundError as e:
+        log.write(f"tool not found: {e}\n")
+        return 127, f"tool not found: {e}", 0.0
     log.write(p.stdout)
     return p.returncode, p.stdout, time.time() - t
+
+
+def msim_tool(name):
+    d = os.environ.get("MSIM_BIN", "")
+    return os.path.join(d, name) if d else name
+
+
+def msim_compile(log):
+    """compile every RTL + TB file once into sim/modelsim/work"""
+    shutil.rmtree(MSIM / "work", ignore_errors=True)
+    MSIM.mkdir(parents=True, exist_ok=True)
+    rc, out, _ = run([msim_tool("vlib"), "work"], MSIM, log)
+    if rc != 0:
+        return False
+    files = list(dict.fromkeys(ALL_RTL + [t[2] for t in TESTS]))
+    rc, out, _ = run([msim_tool("vlog"), "-sv", "-work", "work"] + [str(ROOT / f) for f in files], MSIM, log)
+    return rc == 0 and "** Error" not in out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
+    ap.add_argument("--sim", choices=["icarus", "modelsim"], default="icarus")
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--seed", type=int, default=None, help="pass +SEED=<n> to the random testbenches")
-    ap.add_argument("--report", action="store_true", help="write results/baseline_results.md")
+    ap.add_argument("--report", action="store_true", help="write results/baseline_results.md (icarus) or modelsim_results.md")
     a = ap.parse_args()
     BUILD.mkdir(parents=True, exist_ok=True)
     LOGS.mkdir(parents=True, exist_ok=True)
     sel = [t for t in TESTS if not a.names or t[0] in a.names or (a.names == ["unit"] and t[0] != "top")]
+    seedargs = [f"+SEED={a.seed}"] if a.seed is not None else []
+
+    if a.sim == "icarus" and (shutil.which("iverilog") is None or shutil.which("vvp") is None):
+        print("iverilog/vvp not found. Install Icarus Verilog, or run the ModelSim flow instead:  --sim modelsim")
+        sys.exit(2)
+    msim_ok = True
+    if a.sim == "modelsim":
+        if shutil.which(msim_tool("vsim")) is None or shutil.which(msim_tool("vlog")) is None:
+            print("vsim/vlog not found: put the ModelSim bin directory on PATH or set MSIM_BIN=<dir>")
+            sys.exit(2)
+        with open(LOGS / "modelsim_compile.log", "w") as clog:
+            msim_ok = msim_compile(clog)
+        print("ModelSim compile:", "OK" if msim_ok else "FAILED (see sim/logs/modelsim_compile.log)")
+
     rows, bad = [], 0
     for name, top, tb, rtl, pas, fail, exp, note in sel:
         exp = "PASS" if a.strict else exp
-        vvp = BUILD / f"{top}.vvp"
-        vvp.unlink(missing_ok=True)
-        with open(LOGS / f"{name}.log", "w") as log:
-            rc, out, _ = run(["iverilog", "-g2012", "-Wall", "-s", top, "-o", str(vvp), str(ROOT / tb)] +
-                             [str(ROOT / r) for r in rtl], ROOT, log)
-            if rc != 0 or not vvp.exists():
-                actual, secs = "ERROR", 0.0
-            else:
-                rc, out, secs = run(["vvp", str(vvp)] + ([f"+SEED={a.seed}"] if a.seed is not None else []), BUILD, log)
-                if re.search(fail, out):
-                    actual = "FAIL"
-                elif re.search(pas, out):
-                    actual = "PASS"
+        actual, secs = "ERROR", 0.0
+        if a.sim == "icarus":
+            vvp = BUILD / f"{top}.vvp"
+            vvp.unlink(missing_ok=True)
+            with open(LOGS / f"{name}.log", "w") as log:
+                rc, out, _ = run(["iverilog", "-g2012", "-Wall", "-s", top, "-o", str(vvp), str(ROOT / tb)] +
+                                 [str(ROOT / r) for r in rtl], ROOT, log)
+                if rc == 0 and vvp.exists():
+                    rc, out, secs = run(["vvp", str(vvp)] + seedargs, BUILD, log)
                 else:
-                    actual = "ERROR"
+                    out = None
+        elif msim_ok:
+            vopt = os.environ.get("MSIM_VOPTARGS")
+            cmd = ([msim_tool("vsim"), "-c", "-quiet"] + ([f"-voptargs={vopt}"] if vopt else []) + seedargs +
+                   ["-do", "run -all; quit -f", f"work.{top}"])
+            with open(LOGS / f"{name}.msim.log", "w") as log:
+                rc, out, secs = run(cmd, MSIM, log)
+        else:
+            out = None
+        if out is not None:
+            if re.search(fail, out):
+                actual = "FAIL"
+            elif re.search(pas, out):
+                actual = "PASS"
         ok = actual == exp
         bad += (not ok)
         rows.append((name, exp, actual, "ok" if ok else "MISMATCH", f"{secs:.1f}s", note))
@@ -84,13 +134,14 @@ def main():
     for r in rows:
         print(f"{r[0]:<{w}}  {r[1]:<8}  {r[2]:<6}  {r[3]:<8}  {r[4]:>5}  {r[5]}")
     mode = "STRICT (all must PASS)" if a.strict else "BASELINE LOCK (actual must equal expected)"
-    print(f"\nmode: {mode}\n{'REGRESSION OK' if not bad else f'REGRESSION FAILED: {bad} mismatch(es)'}")
+    print(f"\nsimulator: {a.sim}   mode: {mode}\n{'REGRESSION OK' if not bad else f'REGRESSION FAILED: {bad} mismatch(es)'}")
     if a.report:
         (ROOT / "results").mkdir(exist_ok=True)
-        d = ROOT / "results" / "baseline_results.md"
+        d = ROOT / "results" / ("baseline_results.md" if a.sim == "icarus" else "modelsim_results.md")
+        simname = "Icarus Verilog (`iverilog -g2012`)" if a.sim == "icarus" else "ModelSim/Questa (`vsim -c`)"
         with open(d, "w") as f:
-            f.write("# Baseline regression results (auto-generated by `make report`)\n\n")
-            f.write("Simulator: Icarus Verilog (`iverilog -g2012`). Expected = locked baseline verdict.\n\n")
+            f.write("# Regression results (auto-generated by `make report` / `make msim-report`)\n\n")
+            f.write(f"Simulator: {simname}. Expected = locked baseline verdict.\n\n")
             f.write("| test | expected | actual | result | note |\n|---|---|---|---|---|\n")
             for r in rows:
                 f.write(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[5]} |\n")

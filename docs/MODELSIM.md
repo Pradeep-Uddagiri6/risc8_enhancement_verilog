@@ -1,0 +1,75 @@
+# ModelSim / Questa setup
+
+Everything ModelSim-specific lives in `sim/modelsim/` (library `work`, `transcript`, `*.wlf` stay there and are git-ignored).
+
+| File | Purpose |
+|---|---|
+| `sim/modelsim/compile.do` | `vlib work` + `vlog -sv` of all RTL and all TBs (one library, no name clashes) |
+| `sim/modelsim/sim_gui.do` | load one TB (`set TB <name>`), add waves, run; sim stays loaded after `$finish` |
+| `sim/modelsim/wave_top.do` | wave layout for the top TB: stimulus, 4 pipeline stages, register file, checker counters |
+| `sim/modelsim/run_all.do` | run all 8 TBs in sequence inside one vsim session |
+| `scripts/run_regression.py --sim modelsim` | batch regression with the same PASS/FAIL table and baseline lock as Icarus (`make msim`) |
+
+## 1. GUI (no make / python needed)
+```
+cd <repo>/sim/modelsim
+vsim                                  # opens the GUI, no design loaded
+VSIM> do compile.do
+VSIM> do sim_gui.do                   # top TB, short run (+NRAND=200), waves added
+```
+Other testbench: `set TB tb_register_bank` then `do sim_gui.do`.
+Longer top-level run: `set SIMARGS "+NRAND=100000 +SEED=1"` then `do sim_gui.do` (large waveform database; for a long run prefer the batch flow).
+
+## 2. Batch / regression
+No `make` (e.g. Git Bash on Windows)? Use `bash run.sh <target>` - identical targets (`msim`, `msim-report`, `msim-compile`, `msim-gui`); it only needs Python 3.
+```
+make msim                 # compile + all 8 TBs, PASS/FAIL table, exit code 0/1
+make msim-report          # same + writes results/modelsim_results.md (commit this after your first run)
+make msim-compile         # compile only
+make msim-gui TB=tb_top_risc8_pipelined
+```
+`vsim`, `vlog`, `vlib` must be on `PATH`, or pass the directory: `MSIM_BIN=C:/intelFPGA/20.1/modelsim_ase/win32aloem make msim`
+(without make: `python scripts/run_regression.py --sim modelsim`). Options: `--seed N`, `--strict`, test names (`top`, `unit`, `regbank` ...).
+Pure Tcl alternative: `vsim -c -do "do compile.do; do run_all.do; quit -f"` from `sim/modelsim`.
+
+## 3. What you should see
+All 8 tests `PASS / PASS / ok`. The top TB is deterministic: `$random(seed)` is defined by the IEEE 1800 LRM, so ModelSim must
+print the **same counts as Icarus**. Compare these lines (they come from the Icarus 12 run):
+
+Default run (`+SEED=1`, `NRAND=100000`):
+```
+instructions issued (1 per clock) = 202545   reset cycles = 427 (218 reset events in phase 6)
+EX-result (out) checks   = 202543   errors = 0
+write-back checks        = 202542   errors = 0
+register-file checks     = 3240720   errors = 0
+ISA-model cross-checks   = 102081   mismatches = 0
+RAW exercised: distance1=9239 distance2=8144 distance3=16313
+instr mix {res_sel,op}: add=25246 sub=25597 and=25049 or=25363 shr=25199 shl=25394 zero=50270
+```
+Quick run (`vsim ... +NRAND=2000`):
+```
+instructions issued (1 per clock) = 6128   reset cycles = 10 (3 reset events in phase 6)
+EX-result (out) checks   = 6126   errors = 0
+write-back checks        = 6125   errors = 0
+register-file checks     = 98048   errors = 0
+ISA-model cross-checks   = 4081   mismatches = 0
+RAW exercised: distance1=190 distance2=159 distance3=288
+instr mix {res_sel,op}: add=843 sub=838 and=831 or=847 shr=850 shl=861 zero=1048
+```
+If the error counters are 0 but these counts differ, tell me: that is a real simulator difference worth understanding.
+
+## 4. Status of this flow - read this
+I do not have ModelSim in my environment, so **the `.do` files and the `vsim`/`vlog` command lines have not been run in ModelSim**. What I did check:
+- the regression runner's ModelSim path, using a stand-in `vlib/vlog/vsim` that wraps Icarus: argument order, verdict parsing, exit codes, missing-tool message;
+- every signal referenced in `wave_top.do` exists in the RTL/TB;
+- the RTL and all TBs compile and pass on Icarus Verilog 12 and the RTL is lint-checked with Verilator 5.
+- Verilator can build and run the top TB too, but its `$random(seed)` is not LRM-compliant (near-constant stimulus), so that run is only a syntax/portability check (finding TB-12).
+
+Send me the first `make msim` output (or the transcript) and I will fix anything ModelSim-specific.
+
+## 5. Troubleshooting
+- **Starter / Intel FPGA edition runs slowly or stops early**: those editions throttle large simulations. Use `+NRAND=20000` (`set TOP_ARGS "+NRAND=20000"` for `run_all.do`).
+- **A hierarchical reference into the DUT is reported as not visible** (the top TB reads `dut.rb1.RB`, `dut.write_reg_q_q_q`, ... read-only): run with `MSIM_VOPTARGS=+acc make msim`.
+- **`vlog -lint` is not accepted by an old version**: it is only used if you `set LINT 1` before `do compile.do`.
+- **GUI asks "Are you sure you want to finish?"**: `sim_gui.do` loads with `-onfinish stop`; if you load a TB manually add the same option.
+- **Wrong directory**: `compile.do` stops with a clear message unless it is run from `sim/modelsim`.

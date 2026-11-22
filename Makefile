@@ -1,7 +1,7 @@
 # RISC8 - single-command flow (Icarus Verilog + Verilator)
 PY ?= python3
 
-.PHONY: all regress strict unit top seeds lint lint-record report clean help
+.PHONY: all regress strict unit top seeds lint lint-record report clean help msim msim-compile msim-gui msim-report
 all: regress lint            ## baseline-lock regression + lint ratchet
 
 regress:                     ## run all TBs; fail on any change from the locked baseline
@@ -20,7 +20,18 @@ lint-record:                 ## re-record lint baseline (only after intentional 
 	bash scripts/lint.sh --record
 report:                      ## regenerate results/baseline_results.md
 	$(PY) scripts/run_regression.py --report
+# ---- ModelSim / Questa (vsim, vlog, vlib on PATH, or MSIM_BIN=<bin dir>) -----------------
+TB ?= tb_top_risc8_pipelined
+MSIM_PFX = $(if $(MSIM_BIN),$(MSIM_BIN)/)
+msim:                        ## full regression in ModelSim/Questa (same baseline lock as Icarus)
+	$(PY) scripts/run_regression.py --sim modelsim
+msim-report:                 ## same, writes results/modelsim_results.md
+	$(PY) scripts/run_regression.py --sim modelsim --report
+msim-compile:                ## compile only (library sim/modelsim/work)
+	cd sim/modelsim && $(MSIM_PFX)vsim -c -do "do compile.do; quit -f"
+msim-gui:                    ## GUI: compile, load TB=<name> (default top), add waves, run
+	cd sim/modelsim && $(MSIM_PFX)vsim -do "do compile.do; set TB $(TB); do sim_gui.do"
 clean:
-	rm -rf sim/build sim/logs *.vcd
+	rm -rf sim/build sim/logs sim/modelsim/work sim/modelsim/transcript sim/modelsim/*.wlf sim/modelsim/modelsim.ini *.vcd
 help:
 	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/ -/'

@@ -4,6 +4,7 @@ set -u
 cd "$(dirname "$0")/.."
 BASE_FILE=results/lint_baseline_count
 mkdir -p sim/logs results
+command -v verilator >/dev/null 2>&1 || { echo "verilator not installed - lint skipped (optional tool)"; exit 2; }
 verilator --lint-only -Wall --top-module dut_top_risc8_pipelined \
   rtl/dut_arithmetic_unit.sv rtl/dut_logic_unit.sv rtl/dut_shift_unit.sv rtl/dut_mux_4x1.sv \
   rtl/dut_execution_unit.sv rtl/dut_mux_operand2.sv rtl/dut_register_bank.sv \
