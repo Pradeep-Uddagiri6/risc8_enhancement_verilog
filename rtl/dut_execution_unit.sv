@@ -1,21 +1,21 @@
 /*----execution _Unit----*/
 module dut_execution_unit(
-/*port declartion & directions inside parenthesis*/ 
-/*----inputs----*/  
+/*port declartion & directions inside parenthesis*/
+/*----inputs----*/
   input [7:0]  d1,
 	       d2,
   input operation,
   input [1:0] res_sel,
-/*-----outputs------*/ 
+/*-----outputs------*/
   output  [9:0] result
 );
 
-/*nets declaration for internal module connections*/ 
+/*nets declaration for internal module connections*/
   wire [9:0] Result_AU,
 	     Result_mux;
   wire [7:0] Result_LU,
 	     Result_SU;
-  
+
  /*dut individual units/blocks instantiation*/
  /*---Arithmetic Unit---*/
  dut_arithmetic_unit au1 (
@@ -24,14 +24,14 @@ module dut_execution_unit(
    d2,
    Result_AU
  );
-/*---logic unit---*/  
+/*---logic unit---*/
 dut_logic_unit lu1 (
   operation,
   d1,
   d2,
   Result_LU
 );
-/*---shift unit---*/  
+/*---shift unit---*/
 dut_shift_unit su1 (
   operation,
   d1,
@@ -49,12 +49,4 @@ dut_mux_4x1 m2 (
 );
   assign result=Result_mux;
 endmodule
-
-
-          
-  
-  
-  
-  
-
 
