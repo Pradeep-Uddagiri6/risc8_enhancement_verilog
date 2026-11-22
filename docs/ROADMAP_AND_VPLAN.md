@@ -88,7 +88,8 @@ Positive notes: write-back alignment (`write_reg_q_q_q`, `waddr_q_q_q`, `result_
 | TB-08 | S3 | Input-change-triggered checkers (`always @(inputs) #0`) silently skip a vector when two consecutive random vectors are identical (≈1.5 expected per 200k for the 17-bit arithmetic TB). Prefer sample-on-clock or explicit stimulus/check handshake |
 | TB-09 | S3 | No functional coverage, no code-coverage flow, no assertions, no fixed/printed seed, no waveform dumping standard, no regression script, no directed corner tests (e.g. `FF+FF`, `00-01`, shift by 0/7, reg R0/R15 boundaries), no pass/fail exit code for scripts |
 | TB-11 | S3 | `tb_shift_unit` / `tb_mux_operand2` loops skip vectors (65534 of 65536 checked: loop bound / `i<65535`); shift TB prints "Logic Unit Tests passed" (copy-paste label) |
-| TB-12 | S3 | Top TB stimulus uses `$random(seed)`: LRM-compliant simulators (Icarus, ModelSim/Questa, VCS, Xcelium) give identical streams, Verilator does not (near-constant values, 2000 resets instead of ~40) so a Verilator pass is weak evidence. Replace with a self-contained PRNG (xorshift) for tool-independent, reproducible stimulus (P3-12) |
+| TB-12 | S3 | **FIXED 2026-11-22: xorshift32 in the top TB; Icarus and Verilator now print identical counts.** Was: top TB stimulus uses `$random(seed)`: LRM-compliant simulators (Icarus, ModelSim/Questa, VCS, Xcelium) give identical streams, Verilator does not (near-constant values, 2000 resets instead of ~40) so a Verilator pass is weak evidence. Replace with a self-contained PRNG (xorshift) for tool-independent, reproducible stimulus (P3-12) |
+| TB-13 | S3 | Legacy unit TBs (arithmetic, logic, shift, mux_op2, decoder, execution) rely on `#0` zero-delay ordering: fine on Icarus/ModelSim but on Verilator 5.020 arithmetic/decoder report FAILED only because the last vector is not checked (0 DUT mismatches), mux_op2 shows race mismatches, logic/shift/execution segfault. Runner marks them SKIP on Verilator. Fix = clock-based checking (P3-13) |
 | TB-10 | S3 | Repo hygiene: README is a one-line stub; no build/run instructions; no `.gitignore`; no results/log artefacts |
 
 ---
@@ -182,6 +183,7 @@ Open environment questions: **O-01** which simulators are available to you (Ques
 | P0-04 | Single-command build/run (`make all`, `make unit`, `make top`) and exit-code based pass/fail | P0 | ☑ | baseline-lock + `--strict` modes, lint ratchet |
 | P0-05 | README: architecture block diagram, ISA table, how to run, status badge | P1 | ◐ | README with layout, how to run, known issues done; block diagram + ISA table pending spec (P1) |
 | P0-07 | ModelSim/Questa flow: `.do` scripts, `make msim`, `--sim modelsim`, `docs/MODELSIM.md` | P0 | ◐ | written 2026-11-22, **not yet run in ModelSim** - send first `make msim` output; compare top-TB fingerprint lines in docs/MODELSIM.md |
+| P0-08 | Open-source tool flow: `--sim verilator`, `run.sh vl`, `docs/OPEN_SOURCE_TOOLS.md` | P1 | ☑ | tested here (Icarus 12, Verilator 5.020) incl. injected-bug checks; Windows install path documented, not verified on a Windows machine |
 | P0-06 | Add `.gitignore`, simulator logs/vcd excluded, tag `v0.1-baseline` | P1 | ◐ | `.gitignore` done; tag after you commit |
 
 ### Phase 1 – Specification (1 session)
@@ -217,7 +219,8 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | P3-09 | Functional covergroups for F-01…F-12; coverage report script | TB-09 | ☐ |
 | P3-10 | Regression runner: N seeds, summary table, non-zero exit on failure | TB-09 | ☐ |
 | P3-11 | Code coverage flow + first coverage report committed to `results/` | TB-09 | ☐ |
-| P3-12 | Self-contained PRNG in top TB (identical stimulus on every simulator) | TB-12 | ☐ |
+| P3-12 | Self-contained PRNG in top TB (identical stimulus on every simulator) | TB-12 | ☑ |
+| P3-13 | Rewrite the 6 legacy unit TBs clock-based (no `#0`), spec-based models, directed corners, all vectors checked; then enable them on Verilator | TB-13, TB-05, TB-06, TB-08, TB-11 | ☐ |
 
 ### Phase 4 – Incremental architecture features (each = spec update → RTL → tests → coverage)
 | ID | Feature | Depends | Status |
@@ -266,3 +269,4 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | 2026-11-21 (3) | Stabilization: `W_reg`/`rst` added, clocked register file, shift sensitivity fixed, top renamed; new pipeline-aware top TB (back-to-back, predictor, ISA cross-check, reset injection, hazard-window test), new regbank TB; 16/16 mutations caught; lint 25->15; all 8 TBs PASS | RTL-01/02/03/05/07, TB-01/02/03/04, P2-01/03/04/05, P3-05/06 | Decide D-02 (logic ops), D-05 (shift), D-03 (hazards); then P1 spec |
 | 2026-11-22 | ModelSim/Questa flow (do-files, `make msim`, runner `--sim modelsim`, docs/MODELSIM.md); Verilator second-tool run exposed TB-12; git variants packaged | P0-07 (written, unverified in ModelSim) | Run `make msim` in ModelSim and send output; push variants; decide D-02/D-05 |
 | 2026-11-22 (2) | User hit `make: command not found` (Windows/Git Bash): added `run.sh` make-free launcher; runner/lint now print clear messages when iverilog/verilator are missing (lint used to report a false OK without verilator) | P0-04 hardened | Run `bash run.sh msim` and send output |
+| 2026-11-22 (3) | ModelSim GUI flow confirmed working by user. Verilator study: 5/7 legacy unit TBs not Verilator-compatible (TB-13); top TB made simulator-independent (xorshift32, TB-12 fixed, Icarus == Verilator bit-for-bit); `--sim verilator` / `run.sh vl`; 16/16 mutations re-caught on Icarus, 3 injected bugs caught on Verilator | TB-12, P3-12, P0-08 | Rewrite unit TBs (P3-13) or decide D-02/D-05 and write the spec (P1) |

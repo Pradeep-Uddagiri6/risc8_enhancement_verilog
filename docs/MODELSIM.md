@@ -33,37 +33,38 @@ make msim-gui TB=tb_top_risc8_pipelined
 Pure Tcl alternative: `vsim -c -do "do compile.do; do run_all.do; quit -f"` from `sim/modelsim`.
 
 ## 3. What you should see
-All 8 tests `PASS / PASS / ok`. The top TB is deterministic: `$random(seed)` is defined by the IEEE 1800 LRM, so ModelSim must
-print the **same counts as Icarus**. Compare these lines (they come from the Icarus 12 run):
+All 8 tests `PASS / PASS / ok`. The top TB is deterministic: since v0.4 its stimulus comes from a built-in xorshift32 generator
+(pure arithmetic, no simulator `$random`), so ModelSim must print the **same counts as Icarus and Verilator**. Compare these lines:
 
 Default run (`+SEED=1`, `NRAND=100000`):
 ```
-instructions issued (1 per clock) = 202545   reset cycles = 427 (218 reset events in phase 6)
-EX-result (out) checks   = 202543   errors = 0
-write-back checks        = 202542   errors = 0
-register-file checks     = 3240720   errors = 0
+instructions issued (1 per clock) = 202526   reset cycles = 408 (199 reset events in phase 6)
+EX-result (out) checks   = 202524   errors = 0
+write-back checks        = 202523   errors = 0
+register-file checks     = 3240416   errors = 0
 ISA-model cross-checks   = 102081   mismatches = 0
-RAW exercised: distance1=9239 distance2=8144 distance3=16313
-instr mix {res_sel,op}: add=25246 sub=25597 and=25049 or=25363 shr=25199 shl=25394 zero=50270
+RAW exercised: distance1=9139 distance2=8366 distance3=15899
+instr mix {res_sel,op}: add=25457 sub=25318 and=25426 or=25097 shr=25054 shl=25399 zero=50367
 ```
 Quick run (`vsim ... +NRAND=2000`):
 ```
-instructions issued (1 per clock) = 6128   reset cycles = 10 (3 reset events in phase 6)
+instructions issued (1 per clock) = 6128   reset cycles = 10 (4 reset events in phase 6)
 EX-result (out) checks   = 6126   errors = 0
 write-back checks        = 6125   errors = 0
 register-file checks     = 98048   errors = 0
 ISA-model cross-checks   = 4081   mismatches = 0
-RAW exercised: distance1=190 distance2=159 distance3=288
-instr mix {res_sel,op}: add=843 sub=838 and=831 or=847 shr=850 shl=861 zero=1048
+RAW exercised: distance1=206 distance2=150 distance3=359
+instr mix {res_sel,op}: add=840 sub=846 and=840 or=866 shr=802 shl=889 zero=1035
 ```
+(v0.3 used `$random(seed)` and had different numbers; use the ones above for v0.4 and later.)
 If the error counters are 0 but these counts differ, tell me: that is a real simulator difference worth understanding.
 
 ## 4. Status of this flow - read this
-I do not have ModelSim in my environment, so **the `.do` files and the `vsim`/`vlog` command lines have not been run in ModelSim**. What I did check:
+I do not have ModelSim in my environment, so **I could not run the `.do` files and the `vsim`/`vlog` command lines in ModelSim myself** (the author reports the GUI flow works). What I did check:
 - the regression runner's ModelSim path, using a stand-in `vlib/vlog/vsim` that wraps Icarus: argument order, verdict parsing, exit codes, missing-tool message;
 - every signal referenced in `wave_top.do` exists in the RTL/TB;
 - the RTL and all TBs compile and pass on Icarus Verilog 12 and the RTL is lint-checked with Verilator 5.
-- Verilator can build and run the top TB too, but its `$random(seed)` is not LRM-compliant (near-constant stimulus), so that run is only a syntax/portability check (finding TB-12).
+- the top TB also runs on Verilator with counts identical to Icarus (see docs/OPEN_SOURCE_TOOLS.md).
 
 Send me the first `make msim` output (or the transcript) and I will fix anything ModelSim-specific.
 

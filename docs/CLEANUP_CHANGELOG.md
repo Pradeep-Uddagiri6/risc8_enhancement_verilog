@@ -37,3 +37,12 @@ See `results/baseline_results.md` and `results/lint_baseline.txt` (25 warnings: 
 # ModelSim step (v0.3-modelsim)
 Added `sim/modelsim/*.do`, `--sim modelsim` in `scripts/run_regression.py`, `make msim*` targets, `docs/MODELSIM.md`,
 ignore rules for ModelSim artefacts. No RTL/TB changes. New findings: TB-12 (non-portable `$random(seed)` on Verilator), P0-07.
+
+---
+# Portable-simulation step (v0.4-portable-sim)
+| Area | Change | Finding |
+|---|---|---|
+| Top TB | `$random(seed)` replaced by built-in xorshift32; reference counts regenerated (docs/MODELSIM.md) | TB-12 |
+| Runner | `--sim verilator` (`bash run.sh vl`, `make vl`); legacy unit TBs reported SKIP there | TB-13 |
+| Docs | `docs/OPEN_SOURCE_TOOLS.md` (support matrix, commands, Windows/WSL install) | |
+No RTL change since v0.2.

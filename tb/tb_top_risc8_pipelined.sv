@@ -10,7 +10,7 @@
  *
  * Phases: reset | directed init + corner sweep | known-hazard-window check | random hazard-free
  *         (also cross-checked against a sequential ISA model) | random with hazards + reset injection.
- * Knobs:  +SEED=<n>  +NRAND=<n>
+ * Knobs:  +SEED=<n>  +NRAND=<n>   (stimulus = built-in xorshift32, identical on Icarus/ModelSim/Verilator)
  */
 module tb_top_risc8_pipelined;
   reg        clk;
@@ -33,6 +33,7 @@ module tb_top_risc8_pipelined;
 
   integer m;                               /* issue number of the instruction driven this cycle */
   integer seed, nrand;
+  reg [31:0] rng;                          /* xorshift32 state: same stimulus on every simulator (TB-12) */
   reg [19:0] g_ins;
 
   /* error / check counters */
@@ -56,6 +57,16 @@ module tb_top_risc8_pipelined;
         2'b10:   ref_alu = op ? {2'b00, (b << a[2:0])} : {2'b00, (b >> a[2:0])};
         default: ref_alu = 10'd0;
       endcase
+    end
+  endfunction
+
+  function [31:0] rand32;                  /* xorshift32, never returns the same value twice in a row */
+    input dummy;                           /* Verilog-2001 functions need at least one input */
+    begin
+      rng = rng ^ (rng << 13);
+      rng = rng ^ (rng >> 17);
+      rng = rng ^ (rng << 5);
+      rand32 = rng;
     end
   endfunction
 
@@ -189,7 +200,7 @@ module tb_top_risc8_pipelined;
     begin
       ok = 1'b0;
       while (!ok) begin
-        t  = $random(seed);
+        t  = rand32(1'b0);
         ok = 1'b1;
         if (hazard_free) begin
           if (t[11:8] == q_wa[(m + 7) % 8] || t[11:8] == q_wa[(m + 6) % 8]) ok = 1'b0;
@@ -206,7 +217,9 @@ module tb_top_risc8_pipelined;
   initial begin
     if (!$value$plusargs("SEED=%d", seed)) seed = 1;
     if (!$value$plusargs("NRAND=%d", nrand)) nrand = 100000;
-    $display("TB seed=%0d nrand=%0d", seed, nrand);
+    rng = seed * 32'h9E3779B1 + 32'h1;
+    if (rng == 32'h0) rng = 32'h1;
+    $display("TB seed=%0d nrand=%0d (xorshift32 stimulus)", seed, nrand);
     m = 0; rst = 1'b1; instruction = 20'd0;
     for (i = 0; i < 8; i = i + 1) begin q_out[i] = 10'd0; q_wb[i] = 8'd0; q_wr[i] = 1'b0; q_wa[i] = 4'd0; cnt_op[i] = 0; end
     for (i = 0; i < 16; i = i + 1) begin ref_rf[i] = 8'd0; arch_rf[i] = 8'd0; n_wr_to[i] = 0; end
@@ -258,8 +271,8 @@ module tb_top_risc8_pipelined;
     n = 0;
     while (n < nrand) begin
       gen_instr(1'b0);
-      if (($random(seed) & 32'h1FF) == 0) begin           /* ~1 reset per 512 instructions */
-        rlen = 1 + (($random(seed) & 32'h7FFFFFFF) % 3);
+      if ((rand32(1'b0) & 32'h1FF) == 0) begin           /* ~1 reset per 512 instructions */
+        rlen = 1 + ((rand32(1'b0) & 32'h7FFFFFFF) % 3);
         n_resets = n_resets + 1;
         for (rr = 0; rr < rlen; rr = rr + 1) begin cycle(g_ins, 1'b1, 1'b0); gen_instr(1'b0); end
       end

@@ -10,8 +10,10 @@ compares it with the *expected* verdict recorded in TESTS (the "baseline lock").
   --sim icarus   (default) iverilog + vvp
   --sim modelsim vlib/vlog/vsim from PATH, or from the directory in env MSIM_BIN.
                  Optional env MSIM_VOPTARGS=+acc adds -voptargs=+acc to vsim.
+  --sim verilator  verilator --binary --timing (Verilator 5.x). Runs only the tests in VL_OK; the legacy
+                 event-driven unit TBs are reported as SKIP (finding TB-13), they are not failures.
 
-Usage: python3 scripts/run_regression.py [--sim icarus|modelsim] [--strict] [--report] [--seed N] [unit|top|name ...]
+Usage: python3 scripts/run_regression.py [--sim icarus|modelsim|verilator] [--strict] [--report] [--seed N] [unit|top|name ...]
 """
 import argparse, os, re, shutil, subprocess, sys, time, pathlib
 
@@ -45,6 +47,9 @@ TESTS = [
   r"TB_TOP_PASSED", r"TB_TOP_FAILED", "PASS", "back-to-back, predictor + regfile + ISA checks"),
 ]
 
+# testbenches that are written without zero-delay (#0) race dependence and therefore run on Verilator too
+VL_OK = {"regbank", "top"}
+
 
 def run(cmd, cwd, log):
     t = time.time()
@@ -77,7 +82,7 @@ def msim_compile(log):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
-    ap.add_argument("--sim", choices=["icarus", "modelsim"], default="icarus")
+    ap.add_argument("--sim", choices=["icarus", "modelsim", "verilator"], default="icarus")
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--seed", type=int, default=None, help="pass +SEED=<n> to the random testbenches")
     ap.add_argument("--report", action="store_true", help="write results/baseline_results.md (icarus) or modelsim_results.md")
@@ -90,6 +95,12 @@ def main():
     if a.sim == "icarus" and (shutil.which("iverilog") is None or shutil.which("vvp") is None):
         print("iverilog/vvp not found. Install Icarus Verilog, or run the ModelSim flow instead:  --sim modelsim")
         sys.exit(2)
+    vl = None
+    if a.sim == "verilator":
+        vl = shutil.which("verilator")
+        if vl is None:
+            print("verilator not found (need Verilator 5.x with --binary/--timing). See docs/OPEN_SOURCE_TOOLS.md")
+            sys.exit(2)
     msim_ok = True
     if a.sim == "modelsim":
         if shutil.which(msim_tool("vsim")) is None or shutil.which(msim_tool("vlog")) is None:
@@ -113,7 +124,23 @@ def main():
                     rc, out, secs = run(["vvp", str(vvp)] + seedargs, BUILD, log)
                 else:
                     out = None
-        elif msim_ok:
+        elif a.sim == "verilator":
+            if name not in VL_OK:
+                rows.append((name, exp, "SKIP", "skip", "-", "event-driven TB: not Verilator-compatible (TB-13)"))
+                continue
+            mdir = BUILD / f"vl_{top}"
+            shutil.rmtree(mdir, ignore_errors=True)
+            exe = f"sim_{top}"
+            with open(LOGS / f"{name}.vl.log", "w") as log:
+                rc, out, _ = run([vl, "--binary", "--timing", "-Wno-fatal", "-Wno-lint", "-Wno-style",
+                                  "--top-module", top, "-Mdir", str(mdir), "-o", exe] +
+                                 [str(ROOT / r) for r in rtl] + [str(ROOT / tb)], ROOT, log)
+                exe_path = next((p for p in (mdir / exe, mdir / (exe + ".exe")) if p.exists()), None)
+                if rc == 0 and exe_path:
+                    rc, out, secs = run([str(exe_path)] + seedargs, BUILD, log)
+                else:
+                    out = None
+        elif a.sim == "modelsim" and msim_ok:
             vopt = os.environ.get("MSIM_VOPTARGS")
             cmd = ([msim_tool("vsim"), "-c", "-quiet"] + ([f"-voptargs={vopt}"] if vopt else []) + seedargs +
                    ["-do", "run -all; quit -f", f"work.{top}"])
@@ -133,12 +160,14 @@ def main():
     print(f"{'test':<{w}}  expected  actual  result    time   note")
     for r in rows:
         print(f"{r[0]:<{w}}  {r[1]:<8}  {r[2]:<6}  {r[3]:<8}  {r[4]:>5}  {r[5]}")
+    skipped = sum(1 for r in rows if r[2] == "SKIP")
     mode = "STRICT (all must PASS)" if a.strict else "BASELINE LOCK (actual must equal expected)"
-    print(f"\nsimulator: {a.sim}   mode: {mode}\n{'REGRESSION OK' if not bad else f'REGRESSION FAILED: {bad} mismatch(es)'}")
+    print(f"\nsimulator: {a.sim}   mode: {mode}\n{'REGRESSION OK' if not bad else f'REGRESSION FAILED: {bad} mismatch(es)'}" +
+          (f"  ({skipped} skipped)" if skipped else ""))
     if a.report:
         (ROOT / "results").mkdir(exist_ok=True)
-        d = ROOT / "results" / ("baseline_results.md" if a.sim == "icarus" else "modelsim_results.md")
-        simname = "Icarus Verilog (`iverilog -g2012`)" if a.sim == "icarus" else "ModelSim/Questa (`vsim -c`)"
+        d = ROOT / "results" / {"icarus": "baseline_results.md", "modelsim": "modelsim_results.md", "verilator": "verilator_results.md"}[a.sim]
+        simname = {"icarus": "Icarus Verilog (`iverilog -g2012`)", "modelsim": "ModelSim/Questa (`vsim -c`)", "verilator": "Verilator (`--binary --timing`)"}[a.sim]
         with open(d, "w") as f:
             f.write("# Regression results (auto-generated by `make report` / `make msim-report`)\n\n")
             f.write(f"Simulator: {simname}. Expected = locked baseline verdict.\n\n")
