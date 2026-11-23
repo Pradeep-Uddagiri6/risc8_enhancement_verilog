@@ -29,6 +29,9 @@ targets:
   unit | top    unit TBs only | top-level TB only             (needs iverilog)
   seeds         top TB over 5 random seeds                    (needs iverilog)
   vl            regbank + top TB simulated on Verilator       (needs verilator 5.x)
+  cov           code coverage (Verilator line/branch/toggle) + waveform toggle check -> results/*_report.md, results/coverage_html/index.html (needs: sudo apt install lcov)
+  msim-cov      ModelSim code coverage run -> sim/modelsim/merged.ucdb + covhtml/ (needs a coverage-enabled edition)
+  msim-cov-gui  open merged.ucdb in the ModelSim coverage GUI
   mutate        inject 39 known bugs into a temp copy, confirm each is caught  (add --sim verilator)
   lint          Verilator lint ratchet                        (needs verilator, optional)
   all           regress + lint (lint skipped if verilator is missing)
@@ -56,6 +59,7 @@ case "$cmd" in
                 done ;;
   vl)           $R --sim verilator "$@" ;;
   mutate)       python3 scripts/mutation_check.py "$@" ;;
+  cov)          python3 scripts/coverage.py --html "$@" && python3 scripts/toggle_check.py ;;
   lint)         bash scripts/lint.sh "$@" ;;
   all)          $R "$@" || exit 1
                 if command -v verilator >/dev/null 2>&1; then bash scripts/lint.sh; else echo "verilator not installed - lint skipped"; fi ;;
@@ -63,8 +67,10 @@ case "$cmd" in
   msim)         $R --sim modelsim "$@" ;;
   msim-report)  $R --sim modelsim --report "$@" ;;
   msim-compile) (cd sim/modelsim && "$(vsim_bin)" -c -do "do compile.do; quit -f") ;;
+  msim-cov)     (cd sim/modelsim && "$(vsim_bin)" -c -do "do cov_run.do; quit -f") ;;
+  msim-cov-gui) (cd sim/modelsim && "$(vsim_bin)" -viewcov merged.ucdb) ;;
   msim-gui)     (cd sim/modelsim && "$(vsim_bin)" -do "do compile.do; set TB ${TB:-tb_top_risc8_pipelined}; do sim_gui.do") ;;
-  clean)        rm -rf sim/build sim/logs sim/modelsim/work sim/modelsim/transcript sim/modelsim/modelsim.ini sim/modelsim/*.wlf ./*.vcd ;;
+  clean)        rm -rf sim/build sim/logs sim/cov sim/modelsim/work sim/modelsim/transcript sim/modelsim/modelsim.ini sim/modelsim/*.wlf ./*.vcd ;;
   help|-h|--help) usage ;;
   *)            echo "unknown target: $cmd"; usage; exit 2 ;;
 esac

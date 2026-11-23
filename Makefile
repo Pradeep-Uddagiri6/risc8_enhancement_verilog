@@ -1,7 +1,7 @@
 # RISC8 - single-command flow (Icarus Verilog + Verilator)
 PY ?= python3
 
-.PHONY: mutate vl all regress strict unit top seeds lint lint-record report clean help msim msim-compile msim-gui msim-report
+.PHONY: msim-cov msim-cov-gui cov mutate vl all regress strict unit top seeds lint lint-record report clean help msim msim-compile msim-gui msim-report
 all: regress lint            ## baseline-lock regression + lint ratchet
 
 regress:                     ## run all TBs; fail on any change from the locked baseline
@@ -16,6 +16,8 @@ vl:                          ## regbank + top TB on Verilator (other unit TBs ar
 	$(PY) scripts/run_regression.py --sim verilator
 seeds:                       ## top-level TB over 5 random seeds
 	for s in 2 3 5 7 11; do $(PY) scripts/run_regression.py --seed $$s top | grep -E 'top |REGRESSION' || exit 1; done
+cov:                         ## code coverage report (needs Verilator 5 + Icarus)
+	bash run.sh cov
 mutate:                      ## 39 injected RTL bugs must all be caught by the TBs
 	$(PY) scripts/mutation_check.py
 lint:                        ## Verilator lint; fail if warnings increase vs baseline
@@ -39,3 +41,8 @@ clean:
 	rm -rf sim/build sim/logs sim/modelsim/work sim/modelsim/transcript sim/modelsim/*.wlf sim/modelsim/modelsim.ini *.vcd
 help:
 	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/ -/'
+
+msim-cov:                    ## ModelSim/Questa code coverage -> sim/modelsim/merged.ucdb, covhtml/
+	bash run.sh msim-cov
+msim-cov-gui:                ## open the merged coverage database in the GUI
+	bash run.sh msim-cov-gui

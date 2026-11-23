@@ -74,3 +74,22 @@ Send me the first `make msim` output (or the transcript) and I will fix anything
 - **`vlog -lint` is not accepted by an old version**: it is only used if you `set LINT 1` before `do compile.do`.
 - **GUI asks "Are you sure you want to finish?"**: `sim_gui.do` loads with `-onfinish stop`; if you load a TB manually add the same option.
 - **Wrong directory**: `compile.do` stops with a clear message unless it is run from `sim/modelsim`.
+
+---
+## Code coverage in the ModelSim GUI (added in v0.6, NOT yet run by the author - please report the first result)
+```
+cd sim/modelsim
+vsim -c -do "do cov_run.do; quit -f"     # or: bash run.sh msim-cov   (compile with +cover=bcestf, run the 8 TBs, merge, report)
+vsim -viewcov merged.ucdb                # or: bash run.sh msim-cov-gui   (coverage GUI)
+```
+Open the HTML report with `covhtml/index.html`, the text summary is `cov_summary.txt`.
+In the GUI use View > Coverage panels: Instance Coverage (bars per instance), Missed Coverage (jump to the uncovered source line),
+Details (bins), Files (per source file).  Only RTL is instrumented.  Expected result, from the Verilator run: line/statement 100 %, branch 100 %,
+toggle ~99 % (the `write_reg` bit never goes low because W_reg is tied to 1, decision D-01).
+Requirements: an edition with code coverage (ModelSim SE/DE, Questa).  ModelSim-Intel FPGA Starter Edition has no code coverage, so `vlog +cover` or
+`vsim -coverage` will stop with a license/feature message; Questa-Intel FPGA Edition does support it.
+
+**If vsim says "This product is not licensed for Code Coverage"** (seen on the author's edition), ModelSim cannot do code coverage there.
+Use the Verilator flow instead: `bash run.sh cov` (needs `sudo apt install lcov`), then open `results/coverage_html/index.html` in a browser.
+Note: lcov counts Verilator toggle points as lines, so its percentage mixes toggle with line coverage; use `results/coverage_report.md` for the
+split (line / branch / toggle) and the HTML pages for browsing hit/missed lines.
