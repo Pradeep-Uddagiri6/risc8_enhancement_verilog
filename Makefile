@@ -1,7 +1,7 @@
 # RISC8 - single-command flow (Icarus Verilog + Verilator)
 PY ?= python3
 
-.PHONY: msim-cov msim-cov-gui cov mutate vl all regress strict unit top seeds lint lint-record report clean help msim msim-compile msim-gui msim-report
+.PHONY: synth msim-cov msim-cov-gui cov mutate vl all regress strict unit top seeds lint lint-record report clean help msim msim-compile msim-gui msim-report
 all: regress lint            ## baseline-lock regression + lint ratchet
 
 regress:                     ## run all TBs; fail on any change from the locked baseline
@@ -18,6 +18,8 @@ seeds:                       ## top-level TB over 5 random seeds
 	for s in 2 3 5 7 11; do $(PY) scripts/run_regression.py --seed $$s top | grep -E 'top |REGRESSION' || exit 1; done
 cov:                         ## code coverage report (needs Verilator 5 + Icarus)
 	bash run.sh cov
+synth:                       ## Yosys synthesis + gate-level sim + equivalence (needs yosys)
+	bash scripts/synth.sh
 mutate:                      ## 39 injected RTL bugs must all be caught by the TBs
 	$(PY) scripts/mutation_check.py
 lint:                        ## Verilator lint; fail if warnings increase vs baseline

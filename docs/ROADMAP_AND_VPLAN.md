@@ -242,7 +242,9 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | P5-03 | Formal: SVA properties for regfile + decoder + pipeline alignment, proven (Jasper/SymbiYosys); cover properties to show non-vacuity | ☐ |
 | P5-04 | CI (GitHub Actions): lint + unit + top regression + coverage artefact on every push | ☐ |
 | P5-05 | Coverage closure report + bug log with before/after evidence | ☐ |
-| P5-06 | Optional: gate-level or synthesis check (Yosys) to confirm no latches, area/timing summary | ☐ |
+| P5-06 | Synthesis check (Yosys): no latches, area summary, gate-level simulation, RTL-vs-netlist equivalence | ✅ v0.6 (`run.sh synth`; see docs/SYNTHESIS.md). Timing (STA/SDC) still open: P5-07 |
+| P5-07 | Static timing: SDC + OpenSTA/OpenLane on the sky130 netlist, fmax estimate, hold/setup report | ☐ |
+| P5-08 | Gate-level sim of the sky130-mapped netlist (needs cell Verilog models), re-run after D-01/D-02 RTL changes | ☐ |
 
 ### Phase 6 – Release
 | ID | Task | Status |
@@ -273,3 +275,4 @@ For each item: write/enable a failing test → fix RTL → test passes → commi
 | 2026-11-22 (3) | ModelSim GUI flow confirmed working by user. Verilator study: 5/7 legacy unit TBs not Verilator-compatible (TB-13); top TB made simulator-independent (xorshift32, TB-12 fixed, Icarus == Verilator bit-for-bit); `--sim verilator` / `run.sh vl`; 16/16 mutations re-caught on Icarus, 3 injected bugs caught on Verilator | TB-12, P3-12, P0-08 | Rewrite unit TBs (P3-13) or decide D-02/D-05 and write the spec (P1) |
 | 2026-11-22 (4) | Six unit TBs rewritten (exhaustive, clock-based, independent models); all 8 TBs PASS on Icarus and Verilator with identical output; `scripts/mutation_check.py` 39/39 caught (29 by unit TBs alone); `+BITWISE` demo of D-02 | TB-05/06/08/11/13, P3-02/03/04/13 | Decide D-02/D-05, write spec (P1), add coverage/SVA |
 | 2026-11-23 | Code-coverage analysis on v0.5 (Verilator, all 8 TBs merged): line 100 % (17/17), branch 100 % (10/10), toggle 95 % (559/588). Real toggle holes: logic-unit result bits 1..7 never change (logical `&&`/`||` gives a 1-bit result, evidence for D-02) and `mux_4x1` input 3 constant 0 (res_sel=11, by design). Top-level toggle 163/163 and independent waveform check 162/163 (only `write_reg`, tied to 1, D-01). Coverage-script bug found and fixed (file was written after model destruction). Positional port connections remain in `dut_execution_unit` (style item, planned for v0.6). ModelSim edition has no code-coverage license; Verilator + lcov HTML used instead | P3-11 | Decide D-01/D-02/D-05; functional coverage (P3-09), SVA (P3-10) |
+| 2026-11-24 | Synthesis flow added (Yosys 0.33): generic netlist 839 cells / 184 flops (128 = 16x8 regfile), no latches; sky130hd mapping 611 cells, 186 flops, area 7842.5 um^2; gate-level sim of the generic netlist passes the top TB (20000 random instrs); formal equivalence RTL vs netlist proven (459/459 cells). STA not done (OpenSTA unavailable in apt) | P5-06 | Decide D-01/D-02/D-05; STA (P5-07); re-synthesize after v0.6 RTL |
