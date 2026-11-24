@@ -1,0 +1,28 @@
+
+18. Printing statistics.
+
+=== dut_top_risc8_pipelined ===
+
+   Number of wires:                101
+   Number of wire bits:            582
+   Number of public wires:          82
+   Number of public wire bits:     476
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 40
+     $add                            1
+     $dff                           13
+     $eq                             3
+     $logic_and                      1
+     $logic_not                      1
+     $logic_or                       1
+     $mem_v2                         1
+     $mux                           11
+     $not                            1
+     $pmux                           2
+     $sdff                           2
+     $shl                            1
+     $shr                            1
+     $sub                            1
+

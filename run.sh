@@ -32,6 +32,7 @@ targets:
   cov           code coverage (Verilator line/branch/toggle) + waveform toggle check -> results/*_report.md, results/coverage_html/index.html (needs: sudo apt install lcov)
   msim-cov      ModelSim code coverage run -> sim/modelsim/merged.ucdb + covhtml/ (needs a coverage-enabled edition)
   msim-cov-gui  open merged.ucdb in the ModelSim coverage GUI
+  synth         Yosys synthesis (generic + sky130 area), gate-level sim, equivalence proof  (needs yosys, iverilog)
   mutate        inject 39 known bugs into a temp copy, confirm each is caught  (add --sim verilator)
   lint          Verilator lint ratchet                        (needs verilator, optional)
   all           regress + lint (lint skipped if verilator is missing)
@@ -58,6 +59,7 @@ case "$cmd" in
                   [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
                 done ;;
   vl)           $R --sim verilator "$@" ;;
+  synth)        bash scripts/synth.sh ;;
   mutate)       python3 scripts/mutation_check.py "$@" ;;
   cov)          python3 scripts/coverage.py --html "$@" && python3 scripts/toggle_check.py ;;
   lint)         bash scripts/lint.sh "$@" ;;

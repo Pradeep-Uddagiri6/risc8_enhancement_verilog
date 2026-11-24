@@ -18,3 +18,4 @@ sim/modelsim/transcript
 *.ucdb
 covhtml*/
 results/coverage_html/
+synth/lib/*.lib

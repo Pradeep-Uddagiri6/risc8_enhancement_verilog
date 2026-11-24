@@ -1,0 +1,18 @@
+# Formal equivalence: RTL (after proc/flatten) vs the generic gate netlist.
+read_verilog -sv rtl/dut_arithmetic_unit.sv rtl/dut_logic_unit.sv rtl/dut_shift_unit.sv rtl/dut_mux_4x1.sv rtl/dut_execution_unit.sv rtl/dut_mux_operand2.sv rtl/dut_register_bank.sv rtl/dut_20bit_instruction_decoder.sv rtl/dut_top_risc8_pipelined.sv
+hierarchy -top dut_top_risc8_pipelined
+proc; flatten; memory_map; opt_clean
+rename dut_top_risc8_pipelined gold
+design -stash gold
+read_verilog results/netlist_generic.v
+proc; opt_clean
+rename dut_top_risc8_pipelined gate
+techmap; opt_clean
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+equiv_make gold gate eq
+hierarchy -top eq
+equiv_simple -seq 5
+equiv_induct -seq 5
+equiv_status -assert

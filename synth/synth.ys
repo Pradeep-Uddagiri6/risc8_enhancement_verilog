@@ -1,0 +1,11 @@
+# Generic (technology-independent) synthesis of the RISC8 pipeline.  Run from repo root:  yosys -q -s synth/synth.ys
+read_verilog -sv rtl/dut_arithmetic_unit.sv rtl/dut_logic_unit.sv rtl/dut_shift_unit.sv rtl/dut_mux_4x1.sv rtl/dut_execution_unit.sv rtl/dut_mux_operand2.sv rtl/dut_register_bank.sv rtl/dut_20bit_instruction_decoder.sv rtl/dut_top_risc8_pipelined.sv
+hierarchy -check -top dut_top_risc8_pipelined
+proc; flatten; opt; fsm; opt; memory -nomap; opt
+tee -o results/synth_pre_map_stat.txt stat
+memory_map; opt; techmap; opt
+abc -g AND,NAND,OR,NOR,XOR,XNOR,MUX
+opt_clean
+tee -o results/synth_stat.txt stat
+check -assert
+write_verilog -noattr results/netlist_generic.v

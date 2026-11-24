@@ -1,0 +1,10 @@
+# sky130 HD mapped synthesis (area + rough timing).  Needs synth/lib/sky130_fd_sc_hd__tt_025C_1v80.lib (see docs/SYNTHESIS.md)
+read_verilog -sv rtl/dut_arithmetic_unit.sv rtl/dut_logic_unit.sv rtl/dut_shift_unit.sv rtl/dut_mux_4x1.sv rtl/dut_execution_unit.sv rtl/dut_mux_operand2.sv rtl/dut_register_bank.sv rtl/dut_20bit_instruction_decoder.sv rtl/dut_top_risc8_pipelined.sv
+hierarchy -check -top dut_top_risc8_pipelined
+synth -top dut_top_risc8_pipelined -flatten
+dfflibmap -liberty synth/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt
+abc -D 5000 -liberty synth/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+opt_clean
+tee -o results/synth_sky130_stat.txt stat -liberty synth/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+write_verilog -noattr results/netlist_sky130.v
